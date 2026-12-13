@@ -1,0 +1,20 @@
+OmaTaulukko - muutosloki
+DiKi ry · tuki.diki2026@gmail.com
+
+Versio 1.1 (13.12.2026)
+- Ohjelman voi asentaa tablettiin tai puhelimeen sovellukseksi, kun se on julkaistu verkkosivulla (PWA). Asennettu ohjelma toimii ilman verkkoyhteyttä.
+- Kesken oleva solun kirjoitus vahvistetaan ja tallennetaan, jos ohjelma suljetaan tai siirtyy taustalle.
+- Ohjeen Tuki-kohtaan lisätty linkit dikiry.fi-sivulle ja tukiosoitteeseen. Ohjeissa kerrotaan, miten Ohjeet ja Asetukset suljetaan.
+- Ohjeeseen lisätty asennus tablettiin ja Lataukset-kansion sijainti tabletissa.
+- Ohjeesta tehty PDF-versio (Ohje_OmaTaulukko.pdf).
+- Muutosloki nimetty MUUTOKSET.txt-tiedostoksi muiden ohjelmien tapaan.
+
+Versio 1.0 (10.12.2026)
+- Ensimmäinen versio.
+- Taulukko (sarakkeet A–J), rivejä lisätään automaattisesti tarpeen mukaan.
+- Kaavat: + − * / ja sulut sekä SUMMA, KESKIARVO, MIN, MAKS ja LASKE.
+- Päivämäärät muodossa 10.12.2026 ja Tänään-painike.
+- Enintään 5 välilehteä.
+- Viiva- ja pylväskaaviot, aika-akseli päivämäärien mukaan. Kaavion voi tallentaa kuvana ja tulostaa.
+- Automaattinen tallennus selaimeen, tallennus ja avaus tiedostona, CSV-vienti.
+- Mallipohjat: Paino ja vyötärö, Liikunta.

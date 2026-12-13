@@ -1,0 +1,28 @@
+OmaTietokanta - muutosloki
+DiKi ry · tuki.diki2026@gmail.com
+
+Versio 1.2 (13.12.2026)
+- Ohjelman voi asentaa tablettiin tai puhelimeen sovellukseksi, kun se on julkaistu verkkosivulla (PWA). Asennettu ohjelma toimii ilman verkkoyhteyttä.
+- Tietokanta tallentuu heti, kun ohjelma suljetaan tai siirtyy taustalle.
+- Ohjeeseen lisätty asennus tablettiin ja Lataukset-kansion sijainti tabletissa.
+- Ohjeesta tehty PDF-versio (Ohje_OmaTietokanta.pdf).
+- Muutosloki nimetty MUUTOKSET.txt-tiedostoksi muiden ohjelmien tapaan.
+
+Versio 1.1 (13.12.2026)
+- Tietokannassa voi olla enintään 5 taulukkoa (välilehdet alareunassa). Taulukon voi lisätä, nimetä ja poistaa.
+- Uusi kenttätyyppi Linkki: kortti liitetään toisen taulukon korttiin valitsemalla se listasta. Linkitetyn kortin voi avata ➜-napilla.
+- Kortin alaosassa näkyvät liittyvät kortit muista taulukoista. Niitä voi avata ja lisätä suoraan (valmiiksi linkitettynä). Takaisin-nappi palaa edelliseen korttiin.
+- Raportit-välilehti: tallennettavat raportit, joissa voi olla sarakkeita useammasta taulukosta linkkien kautta, enintään 3 ehtoa ja järjestys. Lukusarakkeiden summa ja rivimäärä alarivillä. Raportin voi tulostaa ja viedä CSV-tiedostoksi.
+- Uusi mallipohja: Kerho: jäsenet ja tapahtumat (kolme linkitettyä taulukkoa ja kaksi valmista raporttia).
+- Jäsenluettelo-mallipohja korvattu Kerho-mallipohjalla.
+- Kortin poistossa kerrotaan, montako korttia siihen linkittyy. Niiden linkit tyhjennetään (perutaan Kumoa-napilla).
+- Version 1.0 tiedostot ja selaimeen tallennetut tiedot avautuvat sellaisenaan (yhtenä taulukkona).
+
+Versio 1.0 (13.12.2026)
+- Ensimmäinen versio.
+- Kortisto, jossa omat kentät (enintään 15). Kenttätyypit: teksti, pitkä teksti, luku, päivämäärä, kyllä/ei.
+- Lista- ja korttinäkymä, selaus edellinen/seuraava.
+- Haku kaikista kentistä, järjestys sarakkeen otsikkoa napauttamalla.
+- Mallipohjat: Osoitekirja, Lääkelista, Jäsenluettelo, Kokoelma (valinnaisesti esimerkkikortein).
+- Kumoa ja tee uudelleen, automaattinen tallennus selaimeen, tallennus ja avaus tiedostona (.json).
+- Tulostus taulukkona tai kortteina, vienti CSV-tiedostoksi.

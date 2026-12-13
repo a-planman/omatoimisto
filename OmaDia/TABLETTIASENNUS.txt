@@ -1,0 +1,43 @@
+OmaDia tabletille – julkaisu ja asennus
+DiKi ry, dikiry.fi
+
+Tietokoneella OmaDia käynnistetään avaamalla OmaDia.html.
+Muut tämän kansion tiedostot (manifest.webmanifest, sw.js ja icon-kuvat) tarvitaan
+vain, kun ohjelma asennetaan tablettiin tai puhelimeen sovellukseksi.
+
+
+1. JULKAISU VERKKOON
+
+- Ohjelma julkaistaan GitHubissa repositoriossa a-planman/omatoimisto omassa
+  kansiossaan OmaDia.
+- Ohjelman osoite:
+  https://a-planman.github.io/omatoimisto/OmaDia/OmaDia.html
+- Kaikkien ohjelmien etusivu:
+  https://a-planman.github.io/omatoimisto/
+- Ensimmäisellä kerralla: avaa repositorio, valitse Add file → Upload files ja
+  vedä koko OmaDia-kansio sivulle. Hyväksy Commit changes -napilla.
+- Uusi versio: avaa repositoriossa kansio OmaDia, valitse Add file → Upload files
+  ja vedä uudet tiedostot suoraan kansioon (ei koko kansiota). Commit changes.
+- Uutta versiota julkaistaessa päivitä versionumero sekä OmaDia.html-tiedostoon
+  että sw.js-tiedostoon (VERSIO). Tabletit hakevat uuden version, kun ohjelma
+  seuraavan kerran avataan verkkoyhteyden ollessa päällä.
+
+
+2. ASENNUS TABLETTIIN (Lenovo Tab M10, OmaToimisto-profiili)
+
+Tarvitaan verkkoyhteys asennuksen ajaksi.
+  1. Kirjaudu tabletissa OmaToimisto-profiiliin.
+  2. Avaa Chromessa osoite a-planman.github.io/omatoimisto ja napauta
+     OmaDia-kohdan Avaa-nappia.
+  3. Kun ohjelma on auennut, napauta oikean yläkulman valikkoa (⋮).
+  4. Valitse "Asenna sovellus" (tai "Lisää aloitusnäytölle" → "Asenna").
+  5. OmaDia-kuvake ilmestyy aloitusnäytölle.
+  6. Kokeile: laita tabletti lentotilaan ja avaa ohjelma kuvakkeesta.
+
+Huom.
+- Tehdasasetusten palautus poistaa profiilin ja asennetut ohjelmat. Asennus
+  pitää silloin tehdä uudelleen.
+- Tallenna-napilla tallennetut tiedostot menevät profiilin Lataukset-kansioon
+  (Tiedostot-sovellus → Lataukset).
+- Jokaisella profiililla on oma selainmuistinsa. Toisen profiilin työt eivät
+  näy OmaToimisto-profiilissa.

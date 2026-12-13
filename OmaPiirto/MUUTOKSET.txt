@@ -1,0 +1,19 @@
+OmaPiirto - muutosloki
+DiKi ry · tuki.diki2026@gmail.com
+
+Versio 1.1 (13.12.2026)
+- Ohjelman voi asentaa tablettiin tai puhelimeen sovellukseksi, kun se on julkaistu verkkosivulla (PWA). Asennettu ohjelma toimii ilman verkkoyhteyttä.
+- Piirros tallentuu heti, kun ohjelma suljetaan tai siirtyy taustalle.
+- Ohjeeseen lisätty asennus tablettiin ja Lataukset-kansion sijainti tabletissa.
+- Ohjeesta tehty PDF-versio (Ohje_OmaPiirto.pdf).
+- Muutosloki nimetty MUUTOKSET.txt-tiedostoksi muiden ohjelmien tapaan.
+
+Versio 1.0 (13.12.2026)
+- Ensimmäinen versio.
+- Työkalut: kynä, kumi, viiva, nuoli, laatikko, ympyrä, täyttö ja teksti.
+- Laatikko ja ympyrä täytettyinä tai ääriviivoina.
+- 12 valmista väriä ja oma väri, neljä viivan paksuutta.
+- Paperin suunta: vaaka, pysty tai neliö.
+- Kuvan tai valokuvan avaaminen ja piirtäminen sen päälle.
+- Kumoa ja tee uudelleen useita vaiheita, automaattinen tallennus selaimeen.
+- Tallennus PNG-kuvaksi ja tulostus.

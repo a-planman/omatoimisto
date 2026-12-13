@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>OmaTietokanta</title>
+<meta name="description" content="OmaTietokanta (DiKi ry): helppo tietokanta omille rekistereille.">
+<meta name="theme-color" content="#1f5fa8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+
+:root{
+  --fs:17px;
+  --bg:#f4f6f8; --panel:#ffffff; --line:#c9d1d9; --line2:#e3e8ed;
+  --ink:#1d2733; --muted:#5b6774; --accent:#1f5fa8; --accent-soft:#e3eefb;
+  --bad:#c62828; --head:#eef1f4;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;font-size:var(--fs);color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+
+/* Yläpalkki */
+.top{display:flex;align-items:center;gap:.5em;padding:.45em .7em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.2em;margin-right:auto;white-space:nowrap}
+.brand small{font-weight:400;font-size:.6em;color:var(--muted);margin-left:.35em}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:.45em;padding:.4em .75em;min-height:2.4em;display:inline-flex;align-items:center;gap:.35em;white-space:nowrap}
+.btn:hover{background:var(--accent-soft)}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.danger{color:var(--bad);border-color:#e3b4b4}
+.btn:disabled{opacity:.4;cursor:default}
+.btn .ico{font-size:1.05em;line-height:1}
+
+/* Työkalurivi */
+.tools{display:flex;align-items:center;gap:.35em;padding:.4em .7em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:0 .25em}
+.tools .btn{min-width:2.6em;justify-content:center;padding:.4em .6em}
+.search{display:flex;align-items:center;gap:.3em;flex:1;min-width:11em}
+.search input{flex:1;min-width:0;padding:.45em .6em;border:2px solid var(--line);border-radius:.45em;background:#fff}
+.search input:focus{outline:none;border-color:var(--accent)}
+.msg{padding:.25em .8em;min-height:1.7em;font-size:.88em;color:var(--muted);background:var(--panel);border-top:1px solid var(--line)}
+
+/* Työtila */
+.work{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.head{display:flex;align-items:center;gap:.6em;flex-wrap:wrap;padding:.7em .9em .4em}
+.head h2{margin:0;font-size:1.25em}
+.head .cnt{color:var(--muted);font-size:.92em}
+.head .grow{flex:1}
+.empty{padding:2em 1em;text-align:center;color:var(--muted);line-height:1.6}
+
+/* Listanäkymä */
+.tablebox{padding:0 .9em 1em}
+table.list{border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:.5em;min-width:100%}
+.list th,.list td{padding:.5em .7em;border-bottom:1px solid var(--line2);text-align:left;vertical-align:top;max-width:18em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list thead th{position:sticky;top:0;background:var(--head);color:var(--muted);font-weight:600;cursor:pointer;user-select:none;z-index:1}
+.list thead th:first-child{border-top-left-radius:.5em}
+.list thead th:last-child{border-top-right-radius:.5em}
+.list thead th:hover{color:var(--ink)}
+.list thead th.sorted{color:var(--accent)}
+.list tbody tr{cursor:pointer}
+.list tbody tr:hover td{background:var(--accent-soft)}
+.list tbody tr:last-child td{border-bottom:0}
+.list td.n{text-align:right}
+.list td.c{text-align:center}
+mark{background:#ffe58a;color:inherit;padding:0}
+
+/* Korttinäkymä */
+.cardview{max-width:44em;margin:0 auto;padding:.2em .9em 1.5em}
+.recnav{display:flex;align-items:center;gap:.4em;flex-wrap:wrap;margin:.2em 0 .7em}
+.recnav .pos{font-weight:600;margin:0 .4em}
+.recnav .grow{flex:1}
+.rec{background:#fff;border:1px solid var(--line);border-radius:.7em;padding:1em 1.2em;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.fld{margin:0 0 1em}
+.fld:last-child{margin-bottom:0}
+.fld > label{display:block;font-weight:700;margin-bottom:.3em}
+.fld input[type=text],.fld input[type=date],.fld textarea{width:100%;padding:.55em .65em;border:2px solid var(--line);border-radius:.45em;background:#fff}
+.fld textarea{min-height:5.5em;resize:vertical;line-height:1.45}
+.fld input:focus,.fld textarea:focus{outline:none;border-color:var(--accent)}
+.fld input.bad{border-color:var(--bad)}
+.fld .err{color:var(--bad);font-size:.88em;margin-top:.2em}
+.fld .yes{display:inline-flex;align-items:center;gap:.5em;font-weight:400;padding:.3em 0;cursor:pointer}
+.fld .yes input{width:1.6em;height:1.6em}
+
+/* Paneelit (ohje, asetukset, kentät, kysymykset) */
+.panel{position:fixed;inset:var(--toph,0px) 0 0 0;background:rgba(20,30,40,.35);display:none;z-index:20;align-items:flex-start;justify-content:center;padding:1em .6em;overflow:auto}
+.panel.open{display:flex}
+.card{background:#fff;border-radius:.7em;box-shadow:0 8px 30px rgba(0,0,0,.25);width:min(100%,52em);padding:1em 1.2em 1.2em;position:relative}
+.card h2{margin:.1em 0 .6em;font-size:1.3em}
+.card h3{margin:1.2em 0 .3em;font-size:1.05em}
+.card p,.card li{line-height:1.5}
+.card .close{position:absolute;top:.6em;right:.6em}
+.row{display:flex;gap:.6em;align-items:center;flex-wrap:wrap;margin:.5em 0}
+.row label{min-width:9em}
+.row input[type=text],.row select{padding:.45em .5em;border:1px solid var(--line);border-radius:.4em;min-width:12em;flex:1}
+.frow{display:flex;gap:.4em;align-items:center;flex-wrap:wrap;padding:.45em 0;border-bottom:1px solid var(--line2)}
+.frow .no{width:1.6em;color:var(--muted);text-align:right}
+.frow input{flex:2;min-width:9em;padding:.45em .5em;border:1px solid var(--line);border-radius:.4em}
+.frow select{flex:1;min-width:8.5em;padding:.45em .4em;border:1px solid var(--line);border-radius:.4em;background:#fff}
+.choice{display:block;width:100%;text-align:left;margin:.4em 0;padding:.7em 1em;border:1px solid var(--line);border-radius:.5em;background:#fff}
+.choice:hover{background:var(--accent-soft)}
+.choice b{display:block}
+.choice span{color:var(--muted);font-size:.9em}
+.checks label{display:inline-flex;align-items:center;gap:.35em;padding:.3em 0}
+.checks input{width:1.3em;height:1.3em}
+kbd{background:var(--head);border:1px solid var(--line);border-radius:.3em;padding:0 .3em;font-size:.9em}
+#dlg{inset:0;z-index:30}
+
+/* Ilmoitus */
+.toast{position:fixed;left:50%;bottom:4.5em;transform:translateX(-50%);background:#22303d;color:#fff;padding:.6em 1.1em;border-radius:.5em;z-index:40;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
+.toast.show{opacity:1}
+
+
+/* Välilehdet (taulukot ja raportit) */
+.tabs{display:flex;align-items:center;gap:.3em;padding:.35em .6em;background:var(--head);border-top:1px solid var(--line);overflow-x:auto}
+.tab{border:1px solid var(--line);background:#fff;border-radius:.45em;padding:.4em .9em;min-height:2.3em;white-space:nowrap}
+.tab.act{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.tab.act.tbl::after{content:" ✎";font-weight:400;opacity:.85}
+.tab.add{font-weight:700;min-width:2.6em}
+.tab.rep{margin-left:auto}
+body.onrep .tblonly{display:none!important}
+
+/* Linkit ja liittyvät kortit */
+.linkrow{display:flex;gap:.4em;align-items:center}
+.linkrow select{flex:1;min-width:0;padding:.55em .5em;border:2px solid var(--line);border-radius:.45em;background:#fff}
+.linkrow select:focus{outline:none;border-color:var(--accent)}
+.rel{margin-top:1.2em}
+.rel h3{margin:0 0 .4em;font-size:1.05em;display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+.rel h3 .cnt{font-weight:400;color:var(--muted);font-size:.9em}
+.rel h3 .btn{margin-left:auto;font-weight:400}
+.rellist{background:#fff;border:1px solid var(--line);border-radius:.6em;overflow:hidden}
+.relitem{display:flex;gap:.8em;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line2);padding:.55em .8em;flex-wrap:wrap}
+.relitem:last-child{border-bottom:0}
+.relitem:hover{background:var(--accent-soft)}
+.relitem span{color:var(--muted)}
+.relitem b{font-weight:600;color:var(--ink)}
+.relnone{padding:.55em .8em;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:.6em}
+
+/* Raportit */
+.replist{display:flex;gap:.4em;flex-wrap:wrap;padding:0 .9em .5em}
+.repbar{display:flex;gap:.4em;flex-wrap:wrap;align-items:center;padding:.2em .9em .5em}
+.repdesc{padding:0 .9em .6em;color:var(--muted);font-size:.92em;line-height:1.5}
+.list tfoot td{background:var(--head);font-weight:600;border-top:1px solid var(--line);border-bottom:0}
+.colgrp{border:1px solid var(--line2);border-radius:.5em;padding:.4em .8em;margin:.4em 0;max-height:16em;overflow:auto}
+.colgrp label{display:flex;align-items:center;gap:.45em;padding:.25em 0}
+.colgrp label.sub{padding-left:1.6em}
+.colgrp input{width:1.25em;height:1.25em;flex:none}
+.colgrp .gh{font-weight:600;color:var(--muted);margin:.5em 0 .1em;font-size:.92em}
+.fltrow{display:flex;gap:.4em;align-items:center;flex-wrap:wrap;margin:.35em 0}
+.fltrow select,.fltrow input{padding:.45em .5em;border:1px solid var(--line);border-radius:.4em;background:#fff}
+.fltrow select.c{flex:2;min-width:10em}
+.fltrow select.o{flex:1;min-width:7.5em}
+.fltrow input{flex:1;min-width:7em}
+.linkcfg{display:flex;gap:.4em;align-items:center;flex-wrap:wrap;width:100%;padding-left:2em;color:var(--muted);font-size:.95em}
+.linkcfg select{padding:.4em .4em;border:1px solid var(--line);border-radius:.4em;background:#fff;color:var(--ink)}
+
+/* Tulostus */
+#print{display:none}
+@media print{
+  @page{margin:12mm}
+  html,body{height:auto;overflow:visible;display:block;background:#fff}
+  body.printing > *:not(#print){display:none!important}
+  body.printing #print{display:block;font-size:11pt;color:#000}
+  #print h1{font-size:15pt;margin:0 0 .4em}
+  #print .meta{color:#555;margin:0 0 1em}
+  #print table{border-collapse:collapse;width:100%}
+  #print th,#print td{border:1px solid #999;padding:3pt 5pt;text-align:left;vertical-align:top;white-space:pre-wrap}
+  #print th{background:#eee}
+  #print tfoot td{font-weight:700;background:#f4f4f4}
+  #print .pc{border:1px solid #999;border-radius:4pt;padding:6pt 9pt;margin:0 0 8pt;break-inside:avoid;page-break-inside:avoid}
+  #print .pc div{margin:2pt 0;white-space:pre-wrap}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (max-width:440px){ .btn .lbl{display:none} .brand{font-size:1.05em} }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">OmaTietokanta<small id="ver"></small></div>
+  <button class="btn" id="bNew"><span class="ico">📄</span><span class="lbl">Uusi</span></button>
+  <button class="btn" id="bOpen"><span class="ico">📂</span><span class="lbl">Avaa</span></button>
+  <button class="btn" id="bSave" title="Tallenna tiedostoon (Ctrl+S)"><span class="ico">💾</span><span class="lbl">Tallenna</span></button>
+  <button class="btn" id="bPrint"><span class="ico">🖨️</span><span class="lbl">Tulosta</span></button>
+  <button class="btn" id="bHelp"><span class="ico">❓</span><span class="lbl">Ohjeet</span></button>
+  <button class="btn" id="bSet"><span class="ico">⚙️</span><span class="lbl">Asetukset</span></button>
+</div>
+
+<div class="tools">
+  <button class="btn" id="bUndo" title="Kumoa (Ctrl+Z)">↶ <span class="lbl">Kumoa</span></button>
+  <button class="btn" id="bRedo" title="Tee uudelleen (Ctrl+Y)">↷ <span class="lbl">Uudelleen</span></button>
+  <span class="sep tblonly"></span>
+  <button class="btn primary tblonly" id="bAdd" title="Lisää uusi kortti">➕ <span class="lbl">Uusi kortti</span></button>
+  <button class="btn tblonly" id="bList" title="Näytä kaikki kortit luettelona">📋 <span class="lbl">Lista</span></button>
+  <button class="btn tblonly" id="bCard" title="Näytä yksi kortti kerrallaan">🗂️ <span class="lbl">Kortti</span></button>
+  <button class="btn tblonly" id="bFields" title="Muokkaa taulukon kenttiä">🛠️ <span class="lbl">Kentät</span></button>
+  <span class="sep tblonly"></span>
+  <div class="search tblonly">🔍<input type="search" id="q" placeholder="Hae…" aria-label="Hae korteista" autocomplete="off"><button class="btn" id="bClearQ" title="Tyhjennä haku" hidden>✕</button></div>
+</div>
+
+<div class="work" id="work"></div>
+<div class="msg" id="msg"></div>
+<div class="tabs" id="tabs"></div>
+
+<!-- Ohjeet -->
+<div class="panel" id="helpPanel"><div class="card">
+  <button class="btn close" data-close="helpPanel">✕ Sulje</button>
+  <h2>Ohjeet – OmaTietokanta <span class="vtxt"></span></h2>
+  <p><b>OmaTietokanta</b> on sähköinen kortisto. Siihen voi koota esimerkiksi osoitekirjan, lääkelistan, kerhon jäsenet ja tapahtumat tai luettelon omista kirjoista ja levyistä. Ohjelma ei tarvitse asennusta eikä verkkoyhteyttä. Käynnistät sen avaamalla tiedoston OmaTietokanta.html. Jos sait ohjelman zip-pakettina, pura paketti ensin kansioksi.</p>
+  <p>Sanat lyhyesti: <b>tietokanta</b> on koko kokonaisuus, joka tallennetaan yhteen tiedostoon. Siinä on 1–5 <b>taulukkoa</b> (esimerkiksi Jäsenet ja Tapahtumat). Taulukossa on <b>kortteja</b>, yksi jokaista jäsentä tai tapahtumaa kohden. Jokaisessa kortissa on samat <b>kentät</b>, kuten nimi ja puhelin.</p>
+
+  <h3>Tabletti ja puhelin</h3>
+  <ul>
+    <li>Jos ohjelma on julkaistu verkkosivulla, voit asentaa sen laitteeseen. Avaa sivu Chromessa, napauta oikean yläkulman valikkoa <b>⋮</b> ja valitse <b>Asenna sovellus</b> tai <b>Lisää aloitusnäytölle</b>.</li>
+    <li>Asennuksen jälkeen OmaTietokanta avautuu aloitusnäytön kuvakkeesta ja toimii myös ilman verkkoyhteyttä.</li>
+    <li>Tabletissa <b>Lataukset</b>-kansio, johon tallennetut tiedostot menevät, löytyy Tiedostot-sovelluksesta.</li>
+  </ul>
+
+  <h3>Aloittaminen</h3>
+  <ul>
+    <li><b>📄 Uusi</b> aloittaa uuden tietokannan. Valitse valmis mallipohja tai tyhjä tietokanta, johon teet kentät itse.</li>
+    <li>Mallipohja <b>Kerho: jäsenet ja tapahtumat</b> näyttää, miten taulukot liitetään toisiinsa. Kokeile sitä esimerkkikorttien kanssa.</li>
+  </ul>
+
+  <h3>Kortit</h3>
+  <ul>
+    <li><b>➕ Uusi kortti</b> lisää tyhjän kortin ja avaa sen. Kirjoita tiedot kenttiin. Kortti tallentuu itsestään.</li>
+    <li><b>📋 Lista</b> näyttää taulukon kaikki kortit luettelona. Napauta riviä, niin kortti avautuu.</li>
+    <li><b>🗂️ Kortti</b> näyttää yhden kortin kerrallaan. <b>◀ Edellinen</b> ja <b>Seuraava ▶</b> selaavat kortteja.</li>
+    <li><b>🗑 Poista kortti</b> poistaa avoinna olevan kortin. Poiston voi perua <b>↶ Kumoa</b>-napilla.</li>
+    <li>Päivämäärä valitaan kalenterista. Kyllä/ei-kentässä on valintaruutu. Lukukentässä desimaalit kirjoitetaan pilkulla, esimerkiksi <b>1,5</b>.</li>
+  </ul>
+
+  <h3>Taulukot</h3>
+  <ul>
+    <li>Taulukot näkyvät alareunan välilehtinä. Napauta välilehteä, niin siirryt taulukkoon.</li>
+    <li><b>+</b> lisää uuden taulukon (enintään 5).</li>
+    <li>Napauta valittua välilehteä (✎), niin voit nimetä taulukon uudelleen tai poistaa sen.</li>
+  </ul>
+
+  <h3>Linkit taulukoiden välillä</h3>
+  <ul>
+    <li>Linkki yhdistää kortin toisen taulukon korttiin. Esimerkiksi Osallistumiset-taulukon kortissa on linkki jäseneen ja tapahtumaan, joten nimiä ei tarvitse kirjoittaa joka kerta uudelleen.</li>
+    <li>Linkki tehdään <b>🛠️ Kentät</b>-ikkunassa: lisää kenttä, valitse tyypiksi <b>Linkki</b> ja valitse, mihin taulukkoon se osoittaa ja mikä kenttä listassa näytetään.</li>
+    <li>Kortilla linkki valitaan pudotusvalikosta. <b>➜</b>-nappi avaa linkitetyn kortin.</li>
+    <li>Kortin alaosassa näkyvät <b>liittyvät kortit</b>, eli toisten taulukoiden kortit, jotka linkittyvät tähän korttiin. Esimerkiksi jäsenen kortilla näkyvät kaikki hänen osallistumisensa. Liittyvän kortin voi avata napauttamalla, ja <b>➕ Lisää</b> tekee uuden kortin valmiiksi linkitettynä.</li>
+    <li><b>↩ Takaisin</b> palaa korttiin, josta tulit.</li>
+  </ul>
+
+  <h3>Hakeminen ja järjestäminen</h3>
+  <ul>
+    <li>Kirjoita hakukenttään 🔍 sana tai sen alku. Näkyviin jäävät valitun taulukon kortit, joissa sana esiintyy. <b>✕</b> tyhjentää haun.</li>
+    <li>Listanäkymässä sarakkeen otsikon napautus järjestää kortit sen mukaan (▲ = A–Ö tai pienin ensin). Toinen napautus kääntää järjestyksen.</li>
+  </ul>
+
+  <h3>Raportit</h3>
+  <ul>
+    <li><b>📊 Raportit</b>-välilehdellä kootaan luetteloita, joissa voi olla tietoja useasta taulukosta. Esimerkiksi tapahtuman osallistujat puhelinnumeroineen.</li>
+    <li><b>➕ Uusi raportti</b>: anna nimi ja valitse <b>perustaulukko</b>. Jokaisesta perustaulukon kortista tulee raporttiin yksi rivi. Valitse perustaulukoksi se taulukko, jossa linkit ovat (esimerkissä Osallistumiset).</li>
+    <li>Rastita näytettävät sarakkeet. Linkkien kautta saat mukaan myös linkitetyn taulukon kenttiä, esimerkiksi <b>Jäsen → Puhelin</b>.</li>
+    <li><b>Ehdot</b> rajaavat rivejä, esimerkiksi “Jäsenmaksu maksettu on ei”. Jos ehtoja on useita, kaikkien pitää täyttyä.</li>
+    <li>Valitse lopuksi järjestys. Raportti tallentuu tietokantaan, ja se päivittyy itsestään, kun kortteja muutetaan.</li>
+    <li>Raportin rivin napautus avaa kortin. Lukusarakkeista näytetään alarivillä summa.</li>
+  </ul>
+
+  <h3>Tallentaminen ja tulostus</h3>
+  <ul>
+    <li>Ohjelma tallentaa tietokannan automaattisesti <b>tämän laitteen selaimeen</b>. Kun avaat ohjelman uudelleen samalla laitteella ja selaimella, tiedot ovat tallella.</li>
+    <li>Selaimessa on kerrallaan yksi tietokanta. Jos sinulla on useita, tallenna jokainen omaksi tiedostokseen.</li>
+    <li><b>💾 Tallenna</b> tallentaa koko tietokannan (kaikki taulukot ja raportit) tiedostoksi laitteen <b>Lataukset</b>-kansioon (tiedostopääte .json). <b>📂 Avaa</b> avaa tallennetun tiedoston. Myös version 1.0 tiedostot aukeavat.</li>
+    <li><b>🖨️ Tulosta</b> tulostaa taulukon näkyvät kortit taulukkona tai kortteina. Raportit-välilehdellä se tulostaa valitun raportin. Tulostusikkunassa voit valita myös <b>Tallenna PDF-muodossa</b>.</li>
+    <li>CSV-tiedoston (Excel, LibreOffice) saa taulukosta Asetuksista ja raportista raportin <b>CSV</b>-napista.</li>
+    <li>Jos tietokannassa on muiden ihmisten tietoja, esimerkiksi jäsenluettelo, säilytä tiedostot huolellisesti ja noudata yhdistyksen tietosuojaohjeita.</li>
+  </ul>
+
+  <h3>Asetukset</h3>
+  <p><b>⚙️ Asetukset</b> -napista voit muuttaa tekstin kokoa, viedä taulukon CSV-tiedostoksi ja poistaa kaikki tiedot tästä laitteesta. Ohjeet ja Asetukset suljetaan samasta napista, jolla ne avattiin, tai <b>✕ Sulje</b>-napista.</p>
+
+  <h3>Tuki</h3>
+  <p>Ohjelma: OmaTietokanta <span class="vtxt"></span>, DiKi ry, <a href="https://dikiry.fi" target="_blank" rel="noopener">dikiry.fi</a>. Kerro ongelmatilanteissa myös versionumero, joka näkyy ohjelman nimen vieressä.<br>Tuki: <a href="mailto:tuki.diki2026@gmail.com"><b>tuki.diki2026@gmail.com</b></a></p>
+</div></div>
+
+<!-- Asetukset -->
+<div class="panel" id="setPanel"><div class="card">
+  <button class="btn close" data-close="setPanel">✕ Sulje</button>
+  <h2>Asetukset</h2>
+  <div class="row"><label>Tekstin koko</label>
+    <span id="fsBtns">
+      <button class="btn" data-fs="15">Pieni</button>
+      <button class="btn" data-fs="17">Normaali</button>
+      <button class="btn" data-fs="20">Suuri</button>
+      <button class="btn" data-fs="23">Erittäin suuri</button>
+    </span>
+  </div>
+  <div class="row"><label>Vienti</label>
+    <button class="btn" id="bCsv">Vie valittu taulukko CSV-tiedostoksi</button>
+  </div>
+  <div class="row"><label>Tiedot</label>
+    <button class="btn danger" id="bWipe">Poista kaikki tiedot tästä laitteesta</button>
+  </div>
+  <p style="color:var(--muted);font-size:.9em">OmaTietokanta <span class="vtxt"></span> · DiKi ry</p>
+</div></div>
+
+<!-- Kentät -->
+<div class="panel" id="fieldPanel"><div class="card">
+  <button class="btn close" data-close="fieldPanel">✕ Valmis</button>
+  <h2>Kentät</h2>
+  <div class="row"><label for="tblName">Taulukon nimi</label><input type="text" id="tblName" maxlength="40"></div>
+  <p style="color:var(--muted);margin:.8em 0 .2em">Kentät näkyvät kortilla tässä järjestyksessä. Muutokset tulevat voimaan heti.</p>
+  <div id="fieldList"></div>
+  <div class="row"><button class="btn" id="bAddField">➕ Lisää kenttä</button></div>
+</div></div>
+
+<!-- Raportin muokkaus -->
+<div class="panel" id="repPanel"><div class="card">
+  <h2 id="repTitle">Raportti</h2>
+  <div class="row"><label for="rName">Raportin nimi</label><input type="text" id="rName" maxlength="60"></div>
+  <div class="row"><label for="rTable">Perustaulukko</label><select id="rTable"></select></div>
+  <p style="color:var(--muted);margin:.2em 0 .6em;font-size:.92em">Jokaisesta perustaulukon kortista tulee raporttiin yksi rivi.</p>
+  <h3>Sarakkeet</h3>
+  <div class="colgrp" id="rCols"></div>
+  <h3>Ehdot <span style="font-weight:400;color:var(--muted);font-size:.9em">(valinnainen)</span></h3>
+  <div id="rFlts"></div>
+  <div class="row"><button class="btn" id="rAddFlt">➕ Lisää ehto</button></div>
+  <h3>Järjestys</h3>
+  <div class="fltrow"><select class="c" id="rSort"></select><select class="o" id="rDir"><option value="1">Nouseva (A–Ö, pienin ensin)</option><option value="-1">Laskeva (Ö–A, suurin ensin)</option></select></div>
+  <div class="row" style="justify-content:flex-end;margin-top:1em"><button class="btn" id="rCancel">Peruuta</button><button class="btn primary" id="rOk">Tallenna raportti</button></div>
+</div></div>
+
+<!-- Yleinen kysymysikkuna -->
+<div class="panel" id="dlg"><div class="card" style="width:min(100%,34em)">
+  <h2 id="dlgTitle"></h2>
+  <div id="dlgBody"></div>
+  <div class="row" id="dlgBtns" style="justify-content:flex-end;margin-top:1em"></div>
+</div></div>
+
+<div id="print"></div>
+<input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const VERSION = "1.2";   // päivitä versio tähän ja tiedostoon sw.js
+const STORE_KEY = "OmaTietokanta.doc";
+const SET_KEY = "OmaTietokanta.settings";
+const MAX_TABLES = 5, MAX_FIELDS = 15, MAX_REPORTS = 20, MAX_FILTERS = 3;
+const TYPES = {text: "Teksti", long: "Pitkä teksti", num: "Luku", date: "Päivämäärä", bool: "Kyllä/ei", link: "Linkki"};
+const OPS = {has: "sisältää", is: "on", ge: "vähintään", le: "enintään", empty: "on tyhjä", notempty: "ei ole tyhjä", yes: "on kyllä", no: "on ei"};
+function opsFor(type){ return type === "bool" ? ["yes", "no"] : (type === "num" || type === "date") ? ["is", "ge", "le", "empty", "notempty"] : ["has", "is", "empty", "notempty"]; }
+
+/* Mallipohjat. Linkkikenttä: [nimi, "link", kohdetaulukko, näytettävä kenttä]; esimerkissä linkki = kohdetaulukon esimerkkirivin numero. */
+const TEMPLATES = {
+  osoite: {name: "Osoitekirja", desc: "Nimi, puhelin, sähköposti, osoite ja syntymäpäivä.", tables: [{name: "Osoitekirja",
+    fields: [["Nimi","text"],["Puhelin","text"],["Sähköposti","text"],["Osoite","long"],["Syntymäpäivä","date"],["Muistiinpanot","long"]],
+    ex: [["Maija Meikäläinen","040 123 4567","maija.meikalainen@esimerkki.fi","Kotikatu 1 A 2\n00100 Helsinki","1952-03-14","Tytär"],
+         ["Matti Virtanen","050 765 4321","","Rantatie 5\n02100 Espoo","1948-11-02","Naapuri, kerhokaveri"]]}]},
+  laake: {name: "Lääkelista", desc: "Lääkkeet, vahvuudet, ohjeet ja käyttötarkoitus. Hyvä ottaa mukaan lääkärikäynnille.", tables: [{name: "Lääkelista",
+    fields: [["Lääke","text"],["Vahvuus","text"],["Miten otetaan","text"],["Mihin","text"],["Aloitettu","date"],["Käytössä","bool"],["Lisätiedot","long"]],
+    ex: [["D-vitamiini","20 µg","1 tabletti aamulla","Luusto","2024-01-10",true,""],
+         ["Esimerkkilääke","","Lääkärin ohjeen mukaan","","",false,"Lopetettu, ks. lääkärin ohje"]]}]},
+  kokoelma: {name: "Kokoelma", desc: "Kirjat, levyt, elokuvat tai muut kokoelman esineet.", tables: [{name: "Kokoelma",
+    fields: [["Nimi","text"],["Tekijä","text"],["Vuosi","num"],["Laji","text"],["Luettu tai kuunneltu","bool"],["Arvio 1–5","num"],["Muistiinpanot","long"]],
+    ex: [["Seitsemän veljestä","Aleksis Kivi","1870","Kirja",true,"5","Lukupiirin kirja"],
+         ["Tuntematon sotilas","Väinö Linna","1954","Kirja",false,"",""]]}]},
+  kerho: {name: "Kerho: jäsenet ja tapahtumat", desc: "Kolme toisiinsa linkitettyä taulukkoa: jäsenet, tapahtumat ja osallistumiset. Mukana kaksi valmista raporttia.", tables: [
+    {name: "Jäsenet", fields: [["Nimi","text"],["Puhelin","text"],["Sähköposti","text"],["Kotikunta","text"],["Jäsenmaksu maksettu","bool"],["Lisätiedot","long"]],
+     ex: [["Liisa Esimerkki","040 111 2222","liisa@esimerkki.fi","Vantaa",true,""],
+          ["Pekka Esimerkki","050 333 4444","","Espoo",false,"Muistutus lähetetty"],
+          ["Aino Malli","044 555 6666","aino@esimerkki.fi","Helsinki",true,""]]},
+    {name: "Tapahtumat", fields: [["Tapahtuma","text"],["Päivämäärä","date"],["Paikka","text"],["Hinta €","num"]],
+     ex: [["Tablettikurssi","2027-01-20","Kirjasto","0"],["Teatteriretki","2027-02-14","Kaupunginteatteri","35"]]},
+    {name: "Osallistumiset", fields: [["Jäsen","link","Jäsenet","Nimi"],["Tapahtuma","link","Tapahtumat","Tapahtuma"],["Maksettu","bool"],["Lisätiedot","text"]],
+     ex: [[0,0,true,""],[1,0,true,""],[0,1,true,""],[2,1,false,"Tarvitsee kyydin"]]}],
+    reports: [
+      {name: "Osallistujat tapahtumittain", table: "Osallistumiset", cols: ["Tapahtuma>Tapahtuma","Tapahtuma>Päivämäärä","Jäsen>Nimi","Jäsen>Puhelin","Maksettu","Lisätiedot"], filters: [], sort: ["Tapahtuma>Päivämäärä", 1]},
+      {name: "Jäsenmaksu maksamatta", table: "Jäsenet", cols: ["Nimi","Puhelin","Sähköposti"], filters: [["Jäsenmaksu maksettu","no",""]], sort: ["Nimi", 1]}]}
+};
+
+/* ---------- Apufunktiot ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(t, ms){ const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), ms || 2600); }
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); return true; } catch(e){ return false; } }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function download(name, blob){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const cleanName = s => String(s).replace(/[\\/:*?"<>|]/g, "").trim();
+const collator = new Intl.Collator("fi", {numeric: true, sensitivity: "base"});
+function parseNum(s){ const t = String(s == null ? "" : s).replace(/[\s ]/g, "").replace(",", ".").replace(/^−/, "-"); return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : null; }
+function fmtNum(n){ return String(Math.round(n * 100) / 100).replace(".", ","); }
+function fmtDate(iso){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? (+m[3]) + "." + (+m[2]) + "." + m[1] : ""; }
+function toIso(s){
+  s = String(s).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(s); if (!m) return "";
+  const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+  return d.getUTCDate() === +m[1] ? d.toISOString().slice(0, 10) : "";
+}
+function today(){ const t = new Date(); return t.getDate() + "." + (t.getMonth() + 1) + "." + t.getFullYear(); }
+
+/* ---------- Tietokanta ---------- */
+let doc;
+const view = {t: null, mode: "list", sorts: {}, q: "", cur: null, rep: null, hist: []};
+const tbl = id => doc.tables.find(t => t.id === id);
+const fld = (t, id) => t && t.fields.find(f => f.id === id);
+const recById = (t, id) => (t && id) ? t.records.find(r => r.id === id) : null;
+const T = () => tbl(view.t);
+function emptyVal(f){ return f.type === "bool" ? false : ""; }
+
+function newTable(name){ return {id: "t" + uid(), name: name || "Taulukko", fields: [], records: []}; }
+function buildFromTemplate(k, withEx){
+  const tp = TEMPLATES[k], d = {name: tp.name, tables: [], reports: [], fileName: ""};
+  tp.tables.forEach(s => { const t = newTable(s.name); t.fields = s.fields.map(f => ({id: "f" + uid(), name: f[0], type: f[1]})); d.tables.push(t); });
+  tp.tables.forEach((s, i) => s.fields.forEach((f, j) => {
+    if (f[1] !== "link") return;
+    const tt = d.tables.find(x => x.name === f[2]), ff = d.tables[i].fields[j];
+    ff.link = tt.id; ff.show = tt.fields.find(x => x.name === f[3]).id;
+  }));
+  if (withEx){
+    tp.tables.forEach((s, i) => { d.tables[i].records = s.ex.map(() => ({id: "r" + uid(), v: {}})); });
+    tp.tables.forEach((s, i) => s.ex.forEach((row, ri) => {
+      const t = d.tables[i], r = t.records[ri];
+      t.fields.forEach((f, j) => { r.v[f.id] = f.type === "link" ? tbl2(d, f.link).records[row[j]].id : row[j]; });
+    }));
+  }
+  const pathOf = (t, p) => p.split(">").map((part, i, arr) => {
+    if (i === 0) return t.fields.find(f => f.name === part).id;
+    const lf = t.fields.find(f => f.name === arr[0]); return tbl2(d, lf.link).fields.find(f => f.name === part).id;
+  }).join(">");
+  for (const r of (tp.reports || [])){
+    const t = d.tables.find(x => x.name === r.table);
+    d.reports.push({id: "p" + uid(), name: r.name, table: t.id, cols: r.cols.map(c => pathOf(t, c)),
+      filters: r.filters.map(f => ({col: pathOf(t, f[0]), op: f[1], val: f[2]})), sort: r.sort ? {col: pathOf(t, r.sort[0]), dir: r.sort[1]} : null});
+  }
+  return d;
+}
+function tbl2(d, id){ return d.tables.find(t => t.id === id); }
+function blankDoc(){ const d = {name: "Oma tietokanta", tables: [newTable("Taulukko 1")], reports: [], fileName: ""}; return d; }
+
+/* Tiedoston tarkistus; myös version 1.0 kortisto (yksi taulukko) muunnetaan */
+function fixDoc(d){
+  if (!Array.isArray(d.tables) && Array.isArray(d.fields)) d = {name: d.name, fileName: d.fileName, tables: [{id: "t" + uid(), name: d.name, fields: d.fields, records: d.records}], reports: []};
+  const out = {name: typeof d.name === "string" && d.name.trim() ? d.name.slice(0, 60) : "Oma tietokanta", fileName: typeof d.fileName === "string" ? d.fileName.slice(0, 60) : "", tables: [], reports: []};
+  const tids = new Set();
+  for (const t of (Array.isArray(d.tables) ? d.tables : [])){
+    if (!t || out.tables.length >= MAX_TABLES) continue;
+    const id = typeof t.id === "string" && !tids.has(t.id) ? t.id : "t" + uid(); tids.add(id);
+    const nt = {id, name: String(t.name || "Taulukko").slice(0, 40), fields: [], records: []}, fids = new Set();
+    for (const f of (Array.isArray(t.fields) ? t.fields : [])){
+      if (!f || typeof f.id !== "string" || fids.has(f.id) || nt.fields.length >= MAX_FIELDS) continue;
+      fids.add(f.id);
+      const nf = {id: f.id, name: String(f.name || "Kenttä").slice(0, 40), type: TYPES[f.type] ? f.type : "text"};
+      if (nf.type === "link"){ nf.link = String(f.link || ""); nf.show = String(f.show || ""); }
+      nt.fields.push(nf);
+    }
+    for (const r of (Array.isArray(t.records) ? t.records : [])){
+      if (!r || typeof r.v !== "object" || !r.v) continue;
+      const v = {};
+      for (const f of nt.fields){ const x = r.v[f.id]; v[f.id] = f.type === "bool" ? x === true : (typeof x === "string" || typeof x === "number") ? String(x).slice(0, 5000) : ""; }
+      nt.records.push({id: typeof r.id === "string" ? r.id : "r" + uid(), v});
+    }
+    out.tables.push(nt);
+  }
+  if (!out.tables.length) out.tables.push(newTable("Taulukko 1"));
+  for (const t of out.tables) for (const f of t.fields) if (f.type === "link" && !out.tables.some(x => x.id === f.link)){ f.type = "text"; delete f.link; delete f.show; }
+  for (const r of (Array.isArray(d.reports) ? d.reports : [])){
+    if (!r || out.reports.length >= MAX_REPORTS) continue;
+    out.reports.push({id: typeof r.id === "string" ? r.id : "p" + uid(), name: String(r.name || "Raportti").slice(0, 60), table: String(r.table || ""),
+      cols: Array.isArray(r.cols) ? r.cols.map(String) : [], filters: Array.isArray(r.filters) ? r.filters.slice(0, MAX_FILTERS).map(f => ({col: String(f.col || ""), op: OPS[f.op] ? f.op : "has", val: String(f.val == null ? "" : f.val)})) : [],
+      sort: r.sort && r.sort.col ? {col: String(r.sort.col), dir: r.sort.dir < 0 ? -1 : 1} : null});
+  }
+  doc = doc || null;
+  return cleanup(out);
+}
+/* Siivotaan rikkinäiset viittaukset rakenteen muutoksen jälkeen */
+function cleanup(d){
+  const old = doc; doc = d;
+  for (const t of d.tables) for (const f of t.fields) if (f.type === "link"){ const s = showField(f); f.show = s ? s.id : ""; }
+  d.reports = d.reports.filter(r => tbl(r.table)).map(r => {
+    const t = tbl(r.table);
+    r.cols = r.cols.filter(c => colInfo(t, c));
+    r.filters = r.filters.filter(f => { const ci = colInfo(t, f.col); return ci && opsFor(ci.f.type).includes(f.op); });
+    if (r.sort && !colInfo(t, r.sort.col)) r.sort = null;
+    return r;
+  });
+  doc = old || d;
+  return d;
+}
+
+/* ---------- Arvojen näyttäminen ---------- */
+function showField(f){ const tt = tbl(f.link); if (!tt) return null; const s = fld(tt, f.show); return (s && s.type !== "link") ? s : (tt.fields.find(g => g.type !== "link") || null); }
+function linkLabel(f, x){ const g = showField(f); if (!g) return "(kortti)"; return display(tbl(f.link), g, x.v[g.id]) || "(nimetön)"; }
+function display(t, f, val){
+  if (f.type === "link"){ const x = recById(tbl(f.link), val); return x ? linkLabel(f, x) : ""; }
+  if (f.type === "bool") return val === true ? "Kyllä" : "";
+  if (f.type === "date") return fmtDate(val);
+  return val == null ? "" : String(val);
+}
+function recLabel(t, r){
+  for (const f of t.fields) if (f.type !== "bool"){ const s = display(t, f, r.v[f.id]).split("\n")[0]; if (s) return s; }
+  return "(tyhjä kortti)";
+}
+
+/* Raportin sarake: oma kenttä "fid" tai linkin kautta "linkkiFid>kohdeFid" */
+function colInfo(t, path){
+  const [a, b] = String(path).split(">"), f = fld(t, a); if (!f) return null;
+  if (b === undefined) return {path, label: f.name, f, get: r => r.v[a], disp: r => display(t, f, r.v[a])};
+  if (f.type !== "link") return null;
+  const tt = tbl(f.link), g = fld(tt, b); if (!g || g.type === "link") return null;
+  const tr = r => recById(tt, r.v[a]);
+  return {path, label: f.name + " → " + g.name, f: g, get: r => { const x = tr(r); return x ? x.v[b] : emptyVal(g); }, disp: r => { const x = tr(r); return x ? display(tt, g, x.v[b]) : ""; }};
+}
+function colOptions(t){
+  const o = [];
+  for (const f of t.fields){ o.push(f.id); if (f.type === "link"){ const tt = tbl(f.link); if (tt) for (const g of tt.fields) if (g.type !== "link") o.push(f.id + ">" + g.id); } }
+  return o;
+}
+function cmpVals(ci, a, b, dir){
+  let x = ci.get(a), y = ci.get(b); const ty = ci.f.type;
+  if (ty === "bool") return ((x ? 1 : 0) - (y ? 1 : 0)) * dir;
+  if (ty === "num"){ x = parseNum(x); y = parseNum(y); if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1; return (x - y) * dir; }
+  if (ty === "date"){ x = x || ""; y = y || ""; if (!x && !y) return 0; if (!x) return 1; if (!y) return -1; return (x < y ? -1 : x > y ? 1 : 0) * dir; }
+  x = ci.disp(a); y = ci.disp(b); if (!x && !y) return 0; if (!x) return 1; if (!y) return -1;
+  return collator.compare(x, y) * dir;
+}
+function testFilter(ci, fl, r){
+  const raw = ci.get(r), ty = ci.f.type;
+  if (fl.op === "yes") return raw === true;
+  if (fl.op === "no") return raw !== true;
+  const ds = ci.disp(r).trim();
+  if (fl.op === "empty") return ds === "";
+  if (fl.op === "notempty") return ds !== "";
+  if (ty === "num"){ const a = parseNum(raw), b = parseNum(fl.val); if (a === null || b === null) return false; return fl.op === "ge" ? a >= b : fl.op === "le" ? a <= b : a === b; }
+  if (ty === "date"){ const a = raw || "", b = toIso(fl.val); if (!a || !b) return false; return fl.op === "ge" ? a >= b : fl.op === "le" ? a <= b : a === b; }
+  const a = ds.toLowerCase(), b = String(fl.val).trim().toLowerCase();
+  return fl.op === "has" ? a.includes(b) : a === b;
+}
+function runReport(rp){
+  const t = tbl(rp.table); if (!t) return null;
+  const cols = rp.cols.map(c => colInfo(t, c)).filter(Boolean);
+  const flts = rp.filters.map(f => ({ci: colInfo(t, f.col), f})).filter(x => x.ci);
+  let rows = t.records.filter(r => flts.every(x => testFilter(x.ci, x.f, r)));
+  const sc = rp.sort && colInfo(t, rp.sort.col);
+  if (sc) rows = rows.slice().sort((a, b) => cmpVals(sc, a, b, rp.sort.dir));
+  return {t, cols, rows};
+}
+
+/* ---------- Haku ja järjestys taulukossa ---------- */
+function visible(){
+  const t = T(), words = view.q.toLowerCase().split(/\s+/).filter(Boolean);
+  let list = t.records.filter(r => {
+    if (!words.length) return true;
+    const hay = t.fields.map(f => display(t, f, r.v[f.id])).join(" \u0001 ").toLowerCase();
+    return words.every(w => hay.includes(w));
+  });
+  const s = view.sorts[t.id], ci = s && colInfo(t, s.f);
+  if (ci) list = list.slice().sort((a, b) => cmpVals(ci, a, b, s.dir));
+  return list;
+}
+function hl(text){
+  const h = esc(text), words = view.q.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return h;
+  const re = new RegExp("(" + words.map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
+  return h.replace(re, "<mark>$1</mark>");
+}
+
+/* ---------- Kumoa / uudelleen ---------- */
+const undoStack = [], redoStack = [];
+const snap = () => JSON.stringify({name: doc.name, tables: doc.tables, reports: doc.reports});
+function pushUndoSnap(s){ undoStack.push(s); if (undoStack.length > 80) undoStack.shift(); redoStack.length = 0; updUndo(); }
+function pushUndo(){ pushUndoSnap(snap()); }
+function restore(s){
+  const d = JSON.parse(s); doc.name = d.name; doc.tables = d.tables; doc.reports = d.reports;
+  if (view.t !== "rep" && !tbl(view.t)) view.t = doc.tables[0].id;
+  if (view.cur && !(T() && recById(T(), view.cur))) view.cur = null;
+  if (view.rep && !doc.reports.some(r => r.id === view.rep)) view.rep = null;
+}
+function undo(){ blurInputs(); if (!undoStack.length) return; redoStack.push(snap()); restore(undoStack.pop()); changed(); toast("Kumottu", 1200); }
+function redo(){ blurInputs(); if (!redoStack.length) return; undoStack.push(snap()); restore(redoStack.pop()); changed(); toast("Tehty uudelleen", 1200); }
+function updUndo(){ $("bUndo").disabled = !undoStack.length; $("bRedo").disabled = !redoStack.length; }
+function blurInputs(){ const a = document.activeElement; if (a && a.closest && a.closest("#work")) a.blur(); }
+$("bUndo").onclick = undo; $("bRedo").onclick = redo;
+
+/* ---------- Automaattinen tallennus ---------- */
+let saveT = null, warned = false;
+const fileData = () => ({app: "OmaTietokanta", version: VERSION, name: doc.name, tables: doc.tables, reports: doc.reports, fileName: doc.fileName});
+function autosave(){
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    if (!lsSet(STORE_KEY, JSON.stringify(Object.assign(fileData(), {view: {t: view.t}}))) && !warned){
+      warned = true; toast("Tietokanta ei mahdu selaimen muistiin. Tallenna se tiedostoon 💾-napilla.", 6000);
+    }
+  }, 400);
+}
+
+/* ---------- Välilehdet ---------- */
+function renderTabs(){
+  let h = doc.tables.map(t => `<button class="tab tbl${t.id === view.t ? " act" : ""}" data-t="${t.id}" title="${t.id === view.t ? "Nimeä tai poista taulukko" : "Avaa taulukko"}">${esc(t.name)}</button>`).join("");
+  if (doc.tables.length < MAX_TABLES) h += `<button class="tab add" id="tAdd" title="Lisää taulukko">+</button>`;
+  h += `<button class="tab rep${view.t === "rep" ? " act" : ""}" id="tRep">📊 Raportit</button>`;
+  $("tabs").innerHTML = h;
+  $("tabs").querySelectorAll("[data-t]").forEach(b => b.onclick = () => {
+    blurInputs();
+    if (b.dataset.t === view.t) tableMenu(); else { view.t = b.dataset.t; view.q = ""; $("q").value = ""; view.cur = null; view.hist = []; changed(true); }
+  });
+  const ta = $("tAdd"); if (ta) ta.onclick = addTable;
+  $("tRep").onclick = () => { blurInputs(); view.t = "rep"; view.hist = []; changed(true); };
+}
+async function addTable(){
+  if (doc.tables.length >= MAX_TABLES){ toast("Taulukoita voi olla enintään " + MAX_TABLES); return; }
+  const tpl = Object.keys(TEMPLATES).filter(k => TEMPLATES[k].tables.length === 1);
+  const r = await dialog("Uusi taulukko", `<div class="row"><label for="tn">Taulukon nimi</label><input type="text" id="tn" maxlength="40" value="Taulukko ${doc.tables.length + 1}"></div>
+    <div class="row"><label for="tf">Kentät</label><select id="tf"><option value="">Teen kentät itse</option>${tpl.map(k => `<option value="${k}">Kuten mallipohjassa ${TEMPLATES[k].name}</option>`).join("")}</select></div>`,
+    [{t: "Peruuta", v: null}, {t: "Lisää taulukko", v: "ok", cls: "primary"}], "tn");
+  if (r !== "ok") return;
+  const name = $("tn").value.trim() || "Taulukko " + (doc.tables.length + 1), k = $("tf").value;
+  pushUndo();
+  let t = newTable(name);
+  if (k){ const src = buildFromTemplate(k, false).tables[0]; t.fields = src.fields; }
+  doc.tables.push(t); view.t = t.id; view.cur = null; view.mode = "list"; view.q = ""; $("q").value = "";
+  changed(true);
+  if (!k) openFields();
+  toast("Taulukko lisätty: " + name);
+}
+async function tableMenu(){
+  const t = T(); if (!t) return;
+  const r = await dialog("Taulukko " + t.name, `<div class="row"><label for="tn">Nimi</label><input type="text" id="tn" maxlength="40" value="${esc(t.name)}"></div>
+    <p style="color:var(--muted)">Taulukossa on ${t.records.length} ${t.records.length === 1 ? "kortti" : "korttia"} ja ${t.fields.length} ${t.fields.length === 1 ? "kenttä" : "kenttää"}.</p>`,
+    [{t: "🗑 Poista taulukko", v: "del", cls: "danger"}, {t: "Peruuta", v: null}, {t: "Tallenna nimi", v: "ok", cls: "primary"}], "tn");
+  if (r === "ok"){ const n = $("tn").value.trim(); if (n && n !== t.name){ pushUndo(); t.name = n; changed(); } }
+  else if (r === "del") deleteTable(t);
+}
+async function deleteTable(t){
+  if (doc.tables.length < 2){ toast("Viimeistä taulukkoa ei voi poistaa"); return; }
+  const refs = doc.tables.filter(x => x !== t && x.fields.some(f => f.type === "link" && f.link === t.id)).map(x => x.name);
+  const ok = await dialog("Poistetaanko taulukko?", `<p>Taulukko <b>${esc(t.name)}</b> ja sen ${t.records.length} korttia poistetaan.${refs.length ? " Taulukoiden <b>" + esc(refs.join(", ")) + "</b> linkit tähän taulukkoon muutetaan tavalliseksi tekstiksi." : ""} Poiston voi perua <b>Kumoa</b>-napilla.</p>`,
+    [{t: "Peruuta", v: null}, {t: "Poista taulukko", v: "y", cls: "danger"}]);
+  if (!ok) return;
+  pushUndo();
+  for (const x of doc.tables) if (x !== t) for (const f of x.fields) if (f.type === "link" && f.link === t.id) convert(x, f, "text");
+  doc.tables = doc.tables.filter(x => x !== t);
+  cleanup(doc);
+  view.t = doc.tables[0].id; view.cur = null; view.hist = [];
+  changed(true); toast("Taulukko poistettu");
+}
+
+/* ---------- Näkymät ---------- */
+const work = $("work");
+function render(){
+  document.body.classList.toggle("onrep", view.t === "rep");
+  renderTabs();
+  if (view.t === "rep"){ renderReports(); return; }
+  const t = T();
+  $("bList").classList.toggle("on", view.mode === "list");
+  $("bCard").classList.toggle("on", view.mode === "card");
+  $("bClearQ").hidden = !view.q;
+  if (!t.fields.length){
+    work.innerHTML = `<div class="head"><h2>${esc(t.name)}</h2></div><div class="empty">Taulukossa ei ole vielä kenttiä.<br>Tee ensin kentät, esimerkiksi <b>Nimi</b> ja <b>Puhelin</b>.<br><br><button class="btn primary" id="eFields">🛠️ Tee kentät</button><br><br>Tai valitse valmis mallipohja <b>📄 Uusi</b> -napista.</div>`;
+    $("eFields").onclick = openFields; msg(""); return;
+  }
+  if (view.mode === "card") renderCard(); else renderList();
+}
+function headHTML(t, list){
+  const n = t.records.length;
+  return `<div class="head"><h2>${esc(t.name)}</h2><span class="cnt">${n} ${n === 1 ? "kortti" : "korttia"}${view.q ? " · haulla löytyi " + list.length : ""}</span></div>`;
+}
+function cellHTML(t, f, r){
+  let s = display(t, f, r.v[f.id]);
+  if (f.type === "bool") return `<td class="c">${r.v[f.id] ? "✓" : ""}</td>`;
+  if (f.type === "long") s = s.replace(/\s*\n\s*/g, ", ");
+  return `<td class="${f.type === "num" ? "n" : ""}" title="${esc(s)}">${hl(s.length > 80 ? s.slice(0, 80) + "…" : s)}</td>`;
+}
+function renderList(){
+  const t = T(), list = visible(), s = view.sorts[t.id];
+  let h = headHTML(t, list);
+  if (!t.records.length) h += `<div class="empty">Ei vielä kortteja.<br>Lisää ensimmäinen kortti <b>➕ Uusi kortti</b> -napilla.</div>`;
+  else if (!list.length) h += `<div class="empty">Haulla <b>${esc(view.q)}</b> ei löytynyt kortteja.<br><button class="btn" id="eClear">✕ Tyhjennä haku</button></div>`;
+  else {
+    h += `<div class="tablebox"><table class="list"><thead><tr>` + t.fields.map(f => {
+      const on = s && s.f === f.id;
+      return `<th data-s="${f.id}" class="${on ? "sorted" : ""}" title="Järjestä tämän mukaan">${esc(f.name)}${f.type === "link" ? " 🔗" : ""}${on ? (s.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
+    }).join("") + `</tr></thead><tbody>`;
+    for (const r of list) h += `<tr data-r="${r.id}">` + t.fields.map(f => cellHTML(t, f, r)).join("") + `</tr>`;
+    h += `</tbody></table></div>`;
+  }
+  work.innerHTML = h;
+  work.querySelectorAll("th[data-s]").forEach(th => th.onclick = () => {
+    const cur = view.sorts[t.id];
+    if (cur && cur.f === th.dataset.s){ if (cur.dir > 0) cur.dir = -1; else delete view.sorts[t.id]; }
+    else view.sorts[t.id] = {f: th.dataset.s, dir: 1};
+    render();
+  });
+  work.querySelectorAll("tr[data-r]").forEach(tr => tr.onclick = () => { view.cur = tr.dataset.r; view.mode = "card"; render(); work.scrollTop = 0; });
+  const ec = $("eClear"); if (ec) ec.onclick = clearQ;
+  msg(t.records.length ? "Napauta riviä avataksesi kortin. Napauta sarakkeen otsikkoa järjestääksesi." : "");
+}
+function jump(tid, rid){
+  view.hist.push({t: view.t, cur: view.cur, mode: view.mode});
+  if (view.hist.length > 30) view.hist.shift();
+  if (view.t !== tid){ view.q = ""; $("q").value = ""; }
+  view.t = tid; view.cur = rid; view.mode = "card"; render(); work.scrollTop = 0;
+}
+function back(){
+  const h = view.hist.pop(); if (!h) return;
+  if (h.t !== view.t){ view.q = ""; $("q").value = ""; }
+  view.t = h.t; view.cur = h.cur; view.mode = h.mode; render();
+}
+function renderCard(){
+  const t = T(), list = visible();
+  if (view.cur && !list.some(r => r.id === view.cur) && recById(t, view.cur) && view.q){ view.q = ""; $("q").value = ""; return renderCard(); }
+  if (!view.cur || !list.some(r => r.id === view.cur)) view.cur = list.length ? list[0].id : null;
+  $("bClearQ").hidden = !view.q;
+  let h = headHTML(t, list);
+  if (!view.cur){
+    h += t.records.length ? `<div class="empty">Haulla <b>${esc(view.q)}</b> ei löytynyt kortteja.<br><button class="btn" id="eClear">✕ Tyhjennä haku</button></div>`
+                          : `<div class="empty">Ei vielä kortteja.<br>Lisää ensimmäinen kortti <b>➕ Uusi kortti</b> -napilla.</div>`;
+    work.innerHTML = h; const ec = $("eClear"); if (ec) ec.onclick = clearQ; msg(""); return;
+  }
+  const i = list.findIndex(r => r.id === view.cur), r = list[i];
+  h += `<div class="cardview"><div class="recnav">
+    ${view.hist.length ? `<button class="btn" id="cBack" title="Palaa edelliseen korttiin">↩ <span class="lbl">Takaisin</span></button>` : ""}
+    <button class="btn" id="cPrev" ${i <= 0 ? "disabled" : ""}>◀ <span class="lbl">Edellinen</span></button>
+    <span class="pos">Kortti ${i + 1} / ${list.length}</span>
+    <button class="btn" id="cNext" ${i >= list.length - 1 ? "disabled" : ""}><span class="lbl">Seuraava</span> ▶</button>
+    <span class="grow"></span>
+    <button class="btn danger" id="cDel">🗑 <span class="lbl">Poista kortti</span></button></div><div class="rec">`;
+  for (const f of t.fields){
+    const v = r.v[f.id], idf = "in_" + f.id;
+    h += `<div class="fld" data-f="${f.id}">`;
+    if (f.type === "bool") h += `<label>${esc(f.name)}</label><label class="yes"><input type="checkbox" id="${idf}" ${v === true ? "checked" : ""}> Kyllä</label>`;
+    else if (f.type === "long") h += `<label for="${idf}">${esc(f.name)}</label><textarea id="${idf}" spellcheck="true" lang="fi">${esc(v || "")}</textarea>`;
+    else if (f.type === "date") h += `<label for="${idf}">${esc(f.name)}</label><input type="date" id="${idf}" value="${esc(v || "")}">`;
+    else if (f.type === "link"){
+      const tt = tbl(f.link), opts = tt ? tt.records.map(x => [x.id, linkLabel(f, x)]).sort((a, b) => collator.compare(a[1], b[1])) : [];
+      h += `<label for="${idf}">${esc(f.name)} <span style="font-weight:400;color:var(--muted);font-size:.9em">(linkki taulukkoon ${esc(tt ? tt.name : "?")})</span></label>
+        <div class="linkrow"><select id="${idf}"><option value="">— ei valittu —</option>${opts.map(o => `<option value="${o[0]}"${o[0] === v ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select>
+        <button class="btn" id="go_${f.id}" title="Avaa linkitetty kortti" ${recById(tt, v) ? "" : "disabled"}>➜</button></div>`;
+    }
+    else h += `<label for="${idf}">${esc(f.name)}</label><input type="text" id="${idf}" value="${esc(v || "")}" ${f.type === "num" ? 'inputmode="decimal"' : 'spellcheck="false"'} autocomplete="off">`;
+    h += `</div>`;
+  }
+  h += `</div>`;
+  /* Liittyvät kortit: toisten taulukoiden kortit, joiden linkki osoittaa tähän korttiin */
+  const rels = [];
+  for (const t2 of doc.tables) for (const f2 of t2.fields) if (f2.type === "link" && f2.link === t.id) rels.push({t2, f2});
+  for (const {t2, f2} of rels){
+    const many = t2.fields.filter(x => x.type === "link" && x.link === t.id).length > 1;
+    const items = t2.records.filter(x => x.v[f2.id] === r.id);
+    const shownF = t2.fields.filter(x => x !== f2).slice(0, 4);
+    h += `<div class="rel"><h3>${esc(t2.name)}${many ? " (" + esc(f2.name) + ")" : ""} <span class="cnt">${items.length}</span>
+      <button class="btn" data-addrel="${t2.id}|${f2.id}">➕ <span class="lbl">Lisää</span></button></h3>`;
+    h += items.length ? `<div class="rellist">` + items.map(x => `<button class="relitem" data-jt="${t2.id}" data-jr="${x.id}">` +
+      shownF.map(g => { const s = display(t2, g, x.v[g.id]).split("\n")[0]; return s ? `<span>${esc(g.name)}: <b>${esc(s)}</b></span>` : ""; }).join("") + `</button>`).join("") + `</div>`
+      : `<div class="relnone">Ei liittyviä kortteja.</div>`;
+    h += `</div>`;
+  }
+  h += `</div>`;
+  work.innerHTML = h;
+  if ($("cBack")) $("cBack").onclick = back;
+  $("cPrev").onclick = () => { view.cur = list[i - 1].id; render(); };
+  $("cNext").onclick = () => { view.cur = list[i + 1].id; render(); };
+  $("cDel").onclick = delRecord;
+  work.querySelectorAll("[data-jt]").forEach(b => b.onclick = () => jump(b.dataset.jt, b.dataset.jr));
+  work.querySelectorAll("[data-addrel]").forEach(b => b.onclick = () => {
+    const [tid, fid] = b.dataset.addrel.split("|"), t2 = tbl(tid);
+    pushUndo(); const nr = newRecord(t2); nr.v[fid] = r.id; autosave();
+    jump(tid, nr.id); updUndo(); focusFirst(t2, fid);
+    toast("Uusi kortti taulukkoon " + t2.name);
+  });
+  for (const f of t.fields){
+    const el = $("in_" + f.id); let before = null;
+    el.addEventListener("focus", () => { before = snap(); });
+    const upd = () => {
+      const val = f.type === "bool" ? el.checked : el.value;
+      if (r.v[f.id] === val) return;
+      if (before === null) before = snap();
+      if (!el.dataset.pushed){ pushUndoSnap(before); el.dataset.pushed = "1"; }
+      r.v[f.id] = val; autosave();
+      if (f.type === "num") checkNum(el);
+      if (f.type === "link"){ $("go_" + f.id).disabled = !val; delete el.dataset.pushed; before = null; }
+    };
+    el.addEventListener("input", upd);
+    el.addEventListener("change", upd);
+    el.addEventListener("blur", () => { delete el.dataset.pushed; before = null; });
+    if (f.type === "num") checkNum(el);
+    if (f.type === "link") $("go_" + f.id).onclick = () => { const v = r.v[f.id]; if (recById(tbl(f.link), v)) jump(f.link, v); };
+  }
+  msg("Tiedot tallentuvat itsestään." + (rels.length ? " Liittyvät kortit näkyvät kortin alla." : ""));
+}
+function checkNum(el){
+  const bad = el.value.trim() !== "" && parseNum(el.value) === null;
+  el.classList.toggle("bad", bad);
+  let er = el.parentNode.querySelector(".err");
+  if (bad && !er){ er = document.createElement("div"); er.className = "err"; er.textContent = "Kirjoita luku, esimerkiksi 12 tai 1,5."; el.parentNode.appendChild(er); }
+  if (!bad && er) er.remove();
+}
+function msg(t){ $("msg").textContent = t || ""; }
+function changed(){ render(); updUndo(); autosave(); }
+
+/* ---------- Raporttinäkymä ---------- */
+function renderReports(){
+  let h = `<div class="head"><h2>📊 Raportit</h2><span class="cnt">${doc.reports.length} ${doc.reports.length === 1 ? "raportti" : "raporttia"}</span><span class="grow"></span>
+    <button class="btn primary" id="rNew" ${doc.reports.length >= MAX_REPORTS ? "disabled" : ""}>➕ <span class="lbl">Uusi raportti</span></button></div>`;
+  if (!doc.reports.length){
+    work.innerHTML = h + `<div class="empty">Ei vielä raportteja.<br>Raportti on luettelo, johon voi koota tietoja yhdestä tai useammasta taulukosta.<br>Aloita <b>➕ Uusi raportti</b> -napilla.</div>`;
+    $("rNew").onclick = () => editReport(null); msg(""); return;
+  }
+  if (!view.rep || !doc.reports.some(r => r.id === view.rep)) view.rep = doc.reports[0].id;
+  const rp = doc.reports.find(r => r.id === view.rep), res = runReport(rp);
+  h += `<div class="replist">` + doc.reports.map(r => `<button class="tab${r.id === rp.id ? " act" : ""}" data-rp="${r.id}">${esc(r.name)}</button>`).join("") + `</div>`;
+  h += `<div class="repbar"><button class="btn" id="rEdit">✎ <span class="lbl">Muokkaa</span></button><button class="btn" id="rPrint">🖨️ <span class="lbl">Tulosta</span></button><button class="btn" id="rCsv">⬇ <span class="lbl">CSV</span></button><button class="btn danger" id="rDel">🗑 <span class="lbl">Poista raportti</span></button></div>`;
+  h += `<div class="repdesc">${esc(describe(rp, res.t))}</div>`;
+  if (!res.cols.length) h += `<div class="empty">Raportissa ei ole sarakkeita. Valitse sarakkeet <b>✎ Muokkaa</b>-napilla.</div>`;
+  else if (!res.rows.length) h += `<div class="empty">Ehtoihin sopivia kortteja ei löytynyt.</div>`;
+  else h += `<div class="tablebox">${reportTable(res, true)}</div>`;
+  work.innerHTML = h;
+  $("rNew").onclick = () => editReport(null);
+  work.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { view.rep = b.dataset.rp; render(); });
+  $("rEdit").onclick = () => editReport(rp);
+  $("rPrint").onclick = () => printReport(rp);
+  $("rCsv").onclick = () => csvReport(rp);
+  $("rDel").onclick = async () => {
+    const ok = await dialog("Poistetaanko raportti?", `<p>Raportti <b>${esc(rp.name)}</b> poistetaan. Kortit eivät muutu. Poiston voi perua <b>Kumoa</b>-napilla.</p>`, [{t: "Peruuta", v: null}, {t: "Poista", v: "y", cls: "danger"}]);
+    if (!ok) return; pushUndo(); doc.reports = doc.reports.filter(r => r !== rp); view.rep = null; changed(); toast("Raportti poistettu");
+  };
+  work.querySelectorAll("tr[data-r]").forEach(tr => tr.onclick = () => jump(res.t.id, tr.dataset.r));
+  msg(res.rows.length ? "Napauta riviä avataksesi kortin." : "");
+}
+function describe(rp, t){
+  const n = runReport(rp).rows.length; let s = "Perustaulukko: " + t.name + " · " + n + (n === 1 ? " rivi" : " riviä");
+  const fl = rp.filters.map(f => { const ci = colInfo(t, f.col); return ci ? ci.label + " " + OPS[f.op] + (["empty", "notempty", "yes", "no"].includes(f.op) ? "" : " " + (ci.f.type === "date" ? fmtDate(toIso(f.val)) || f.val : f.val)) : ""; }).filter(Boolean);
+  if (fl.length) s += " · Ehdot: " + fl.join(" ja ");
+  const sc = rp.sort && colInfo(t, rp.sort.col); if (sc) s += " · Järjestys: " + sc.label + (rp.sort.dir > 0 ? " ▲" : " ▼");
+  return s;
+}
+function reportTable(res, clickable){
+  let h = `<table class="list"><thead><tr>` + res.cols.map(c => `<th style="cursor:default">${esc(c.label)}</th>`).join("") + `</tr></thead><tbody>`;
+  for (const r of res.rows){
+    h += `<tr${clickable ? ` data-r="${r.id}"` : ""}>` + res.cols.map(c => {
+      if (c.f.type === "bool") return `<td class="c">${c.get(r) === true ? "✓" : ""}</td>`;
+      const s = c.disp(r).replace(/\s*\n\s*/g, ", ");
+      return `<td class="${c.f.type === "num" ? "n" : ""}" title="${esc(s)}">${esc(s.length > 80 ? s.slice(0, 80) + "…" : s)}</td>`;
+    }).join("") + `</tr>`;
+  }
+  h += `</tbody>`;
+  const hasNum = res.cols.some(c => c.f.type === "num");
+  h += `<tfoot><tr>` + res.cols.map((c, i) => {
+    if (c.f.type === "num"){ let sum = 0, any = false; for (const r of res.rows){ const n = parseNum(c.get(r)); if (n !== null){ sum += n; any = true; } } return `<td class="n">${any ? "Σ " + fmtNum(sum) : ""}</td>`; }
+    if (c.f.type === "bool"){ const n = res.rows.filter(r => c.get(r) === true).length; return `<td class="c">${n ? "✓ " + n : ""}</td>`; }
+    return `<td>${i === 0 ? res.rows.length + (res.rows.length === 1 ? " rivi" : " riviä") : ""}</td>`;
+  }).join("") + `</tr></tfoot>`;
+  void hasNum;
+  return h + `</table>`;
+}
+
+/* ---------- Raportin muokkaus ---------- */
+let repDraft = null;
+function editReport(rp){
+  if (!rp && doc.reports.length >= MAX_REPORTS){ toast("Raportteja voi olla enintään " + MAX_REPORTS); return; }
+  const firstWithLink = doc.tables.find(t => t.fields.some(f => f.type === "link")) || doc.tables[0];
+  repDraft = rp ? JSON.parse(JSON.stringify(rp)) : {id: "p" + uid(), name: "Uusi raportti", table: firstWithLink.id, cols: colOptions(firstWithLink).filter(c => !c.includes(">") && fld(firstWithLink, c).type !== "link").slice(0, 4), filters: [], sort: null, isNew: true};
+  if (repDraft.isNew){ const t = tbl(repDraft.table); repDraft.cols = t.fields.filter(f => f.type !== "long").slice(0, 5).flatMap(f => f.type === "link" ? (showField(f) ? [f.id + ">" + showField(f).id] : []) : [f.id]); }
+  $("repTitle").textContent = rp ? "Muokkaa raporttia" : "Uusi raportti";
+  $("rName").value = repDraft.name;
+  $("rTable").innerHTML = doc.tables.map(t => `<option value="${t.id}"${t.id === repDraft.table ? " selected" : ""}>${esc(t.name)}</option>`).join("");
+  renderRepForm();
+  openPanel("repPanel");
+}
+function renderRepForm(){
+  const t = tbl(repDraft.table), opts = colOptions(t);
+  /* Sarakkeet */
+  let h = `<div class="gh">${esc(t.name)}</div>`;
+  for (const f of t.fields){
+    h += `<label><input type="checkbox" data-c="${f.id}"${repDraft.cols.includes(f.id) ? " checked" : ""}> ${esc(f.name)}${f.type === "link" ? " 🔗" : ""}</label>`;
+    if (f.type === "link"){
+      const tt = tbl(f.link); if (!tt) continue;
+      for (const g of tt.fields) if (g.type !== "link"){ const p = f.id + ">" + g.id; h += `<label class="sub"><input type="checkbox" data-c="${p}"${repDraft.cols.includes(p) ? " checked" : ""}> ${esc(f.name)} → ${esc(g.name)}</label>`; }
+    }
+  }
+  if (!t.fields.some(f => f.type === "link") && doc.tables.length > 1) h += `<p style="color:var(--muted);font-size:.9em;margin:.5em 0 .2em">Tässä taulukossa ei ole linkkejä, joten muiden taulukoiden kenttiä ei voi valita. Linkki lisätään 🛠️ Kentät -ikkunassa.</p>`;
+  $("rCols").innerHTML = h;
+  $("rCols").querySelectorAll("[data-c]").forEach(cb => cb.onchange = () => {
+    const c = cb.dataset.c; repDraft.cols = repDraft.cols.filter(x => x !== c);
+    if (cb.checked) repDraft.cols = opts.filter(x => x === c || repDraft.cols.includes(x));
+  });
+  /* Ehdot */
+  const labelOf = c => colInfo(t, c).label;
+  $("rFlts").innerHTML = repDraft.filters.map((fl, i) => {
+    const ci = colInfo(t, fl.col), ops = opsFor(ci.f.type), needVal = !["empty", "notempty", "yes", "no"].includes(fl.op);
+    return `<div class="fltrow" data-i="${i}"><select class="c">${opts.map(c => `<option value="${c}"${c === fl.col ? " selected" : ""}>${esc(labelOf(c))}</option>`).join("")}</select>
+      <select class="o">${ops.map(o => `<option value="${o}"${o === fl.op ? " selected" : ""}>${OPS[o]}</option>`).join("")}</select>
+      ${needVal ? `<input type="${ci.f.type === "date" ? "date" : "text"}" class="v" value="${esc(ci.f.type === "date" ? toIso(fl.val) || "" : fl.val)}" placeholder="arvo">` : ""}
+      <button class="btn danger" title="Poista ehto">🗑</button></div>`;
+  }).join("") || `<p style="color:var(--muted);margin:.2em 0">Ei ehtoja: kaikki perustaulukon kortit tulevat raporttiin.</p>`;
+  $("rFlts").querySelectorAll(".fltrow").forEach(row => {
+    const fl = repDraft.filters[+row.dataset.i];
+    row.querySelector(".c").onchange = e => { fl.col = e.target.value; const ops = opsFor(colInfo(t, fl.col).f.type); if (!ops.includes(fl.op)) fl.op = ops[0]; fl.val = ""; renderRepForm(); };
+    row.querySelector(".o").onchange = e => { fl.op = e.target.value; renderRepForm(); };
+    const v = row.querySelector(".v"); if (v) v.oninput = () => { fl.val = v.value; };
+    row.querySelector(".btn").onclick = () => { repDraft.filters.splice(+row.dataset.i, 1); renderRepForm(); };
+  });
+  $("rAddFlt").disabled = repDraft.filters.length >= MAX_FILTERS;
+  /* Järjestys */
+  $("rSort").innerHTML = `<option value="">(ei järjestystä, kortit lisäysjärjestyksessä)</option>` + opts.map(c => `<option value="${c}"${repDraft.sort && repDraft.sort.col === c ? " selected" : ""}>${esc(labelOf(c))}</option>`).join("");
+  $("rDir").value = String(repDraft.sort ? repDraft.sort.dir : 1);
+}
+$("rTable").onchange = () => { const t = tbl($("rTable").value); repDraft.table = t.id; repDraft.cols = t.fields.filter(f => f.type !== "long").slice(0, 5).map(f => f.id); repDraft.filters = []; repDraft.sort = null; renderRepForm(); };
+$("rAddFlt").onclick = () => { if (repDraft.filters.length >= MAX_FILTERS) return; const t = tbl(repDraft.table), c = colOptions(t)[0]; if (!c) return; repDraft.filters.push({col: c, op: opsFor(colInfo(t, c).f.type)[0], val: ""}); renderRepForm(); };
+$("rCancel").onclick = () => { closePanel("repPanel"); repDraft = null; };
+$("rOk").onclick = () => {
+  const d = repDraft; d.name = $("rName").value.trim() || "Raportti";
+  const sc = $("rSort").value; d.sort = sc ? {col: sc, dir: +$("rDir").value} : null;
+  if (!d.cols.length){ toast("Valitse vähintään yksi sarake"); return; }
+  const isNew = d.isNew; delete d.isNew;
+  pushUndo();
+  if (isNew) doc.reports.push(d); else doc.reports = doc.reports.map(r => r.id === d.id ? d : r);
+  view.rep = d.id; repDraft = null; closePanel("repPanel"); changed();
+  toast(isNew ? "Raportti tallennettu" : "Raportti päivitetty");
+};
+function printReport(rp){
+  const res = runReport(rp);
+  if (!res.cols.length){ toast("Raportissa ei ole sarakkeita"); return; }
+  $("print").innerHTML = `<style>@page{size:A4 ${res.cols.length > 5 ? "landscape" : "portrait"}}</style><h1>${esc(rp.name)}</h1><p class="meta">${esc(describe(rp, res.t))} · tulostettu ${today()}</p>` + reportTable(res, false);
+  document.body.classList.add("printing"); setTimeout(() => window.print(), 60);
+}
+function csvRows(header, rows){
+  const cell = s => { s = String(s); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return "﻿" + [header.map(cell).join(";")].concat(rows.map(r => r.map(cell).join(";"))).join("\r\n");
+}
+function csvReport(rp){
+  const res = runReport(rp), name = cleanName(rp.name) || "raportti";
+  download(name + ".csv", new Blob([csvRows(res.cols.map(c => c.label), res.rows.map(r => res.cols.map(c => c.f.type === "bool" ? (c.get(r) === true ? "Kyllä" : "") : c.disp(r))))], {type: "text/csv"}));
+  toast("Viety: " + name + ".csv (Lataukset-kansio)");
+}
+
+/* ---------- Kortit ---------- */
+function clearQ(){ view.q = ""; $("q").value = ""; render(); }
+$("q").addEventListener("input", () => { view.q = $("q").value; render(); });
+$("bClearQ").onclick = () => { clearQ(); $("q").focus(); };
+$("bList").onclick = () => { blurInputs(); view.mode = "list"; view.hist = []; render(); };
+$("bCard").onclick = () => { blurInputs(); view.mode = "card"; render(); };
+function newRecord(t){ const r = {id: "r" + uid(), v: {}}; t.fields.forEach(f => r.v[f.id] = emptyVal(f)); t.records.push(r); return r; }
+function focusFirst(t, skip){ const first = t.fields.find(f => f.type !== "bool" && f.id !== skip); if (first && $("in_" + first.id)) $("in_" + first.id).focus(); }
+$("bAdd").onclick = () => {
+  blurInputs(); const t = T();
+  if (!t.fields.length){ openFields(); toast("Tee ensin taulukon kentät"); return; }
+  pushUndo();
+  const r = newRecord(t);
+  if (view.q){ view.q = ""; $("q").value = ""; }
+  view.cur = r.id; view.mode = "card"; changed();
+  focusFirst(t);
+  toast("Uusi kortti lisätty");
+};
+async function delRecord(){
+  const t = T(), r = recById(t, view.cur); if (!r) return;
+  let refs = 0; for (const t2 of doc.tables) for (const f2 of t2.fields) if (f2.type === "link" && f2.link === t.id) refs += t2.records.filter(x => x.v[f2.id] === r.id).length;
+  const ok = await dialog("Poistetaanko kortti?", `<p>Kortti <b>${esc(recLabel(t, r))}</b> poistetaan.${refs ? ` Siihen linkittyy ${refs} ${refs === 1 ? "kortti" : "korttia"} muissa taulukoissa. Niiden linkki tyhjennetään, mutta kortit säilyvät.` : ""} Poiston voi perua <b>Kumoa</b>-napilla.</p>`,
+    [{t: "Peruuta", v: null}, {t: "Poista", v: "y", cls: "danger"}]);
+  if (!ok) return;
+  const list = visible(), i = list.findIndex(x => x.id === r.id);
+  pushUndo();
+  t.records = t.records.filter(x => x.id !== r.id);
+  for (const t2 of doc.tables) for (const f2 of t2.fields) if (f2.type === "link" && f2.link === t.id) t2.records.forEach(x => { if (x.v[f2.id] === r.id) x.v[f2.id] = ""; });
+  const rest = list.filter(x => x.id !== r.id); view.cur = rest.length ? rest[Math.min(i, rest.length - 1)].id : null;
+  changed(); toast("Kortti poistettu");
+}
+
+/* ---------- Kentät ---------- */
+let fieldSnap = null;
+function fieldTouch(){ if (fieldSnap !== null){ pushUndoSnap(fieldSnap); fieldSnap = null; } }
+function openFields(){ blurInputs(); if (view.t === "rep") return; fieldSnap = snap(); $("tblName").value = T().name; renderFields(); openPanel("fieldPanel"); }
+function structChanged(){ cleanup(doc); render(); autosave(); }
+function renderFields(){
+  const t = T();
+  const opts = ty => Object.keys(TYPES).map(k => `<option value="${k}"${k === ty ? " selected" : ""}>${TYPES[k]}</option>`).join("");
+  $("fieldList").innerHTML = t.fields.length ? t.fields.map((f, i) => {
+    let lc = "";
+    if (f.type === "link"){
+      const tt = tbl(f.link), sf = showField(f);
+      lc = `<div class="linkcfg">🔗 Linkki taulukkoon <select class="ltab">${doc.tables.map(x => `<option value="${x.id}"${x.id === f.link ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+        listassa näytetään <select class="lshow">${tt ? tt.fields.filter(g => g.type !== "link").map(g => `<option value="${g.id}"${sf && g.id === sf.id ? " selected" : ""}>${esc(g.name)}</option>`).join("") : ""}</select></div>`;
+    }
+    return `<div class="frow" data-id="${f.id}">
+    <span class="no">${i + 1}.</span>
+    <input type="text" class="fname" value="${esc(f.name)}" maxlength="40" aria-label="Kentän nimi">
+    <select class="ftype" aria-label="Kentän tyyppi">${opts(f.type)}</select>
+    <button class="btn fup" title="Siirrä ylemmäs" ${i === 0 ? "disabled" : ""}>⬆</button>
+    <button class="btn fdown" title="Siirrä alemmas" ${i === t.fields.length - 1 ? "disabled" : ""}>⬇</button>
+    <button class="btn danger fdel" title="Poista kenttä">🗑</button>${lc}</div>`;
+  }).join("") : `<p class="empty" style="padding:1em">Ei kenttiä. Lisää ensimmäinen kenttä alla olevasta napista.</p>`;
+  $("bAddField").disabled = t.fields.length >= MAX_FIELDS;
+  $("fieldList").querySelectorAll(".frow").forEach(row => {
+    const f = fld(t, row.dataset.id), i = t.fields.indexOf(f);
+    row.querySelector(".fname").addEventListener("input", e => { fieldTouch(); f.name = e.target.value.trim() || "Kenttä"; render(); autosave(); });
+    row.querySelector(".ftype").onchange = async e => {
+      const nt = e.target.value;
+      if (nt === "link" || f.type === "link"){
+        const used = t.records.some(r => display(t, f, r.v[f.id]) !== "");
+        if (used && nt === "link"){
+          const ok = await dialog("Muutetaanko linkiksi?", `<p>Kentän <b>${esc(f.name)}</b> nykyiset tiedot tyhjennetään, ja linkit valitaan korteille uudelleen. Muutoksen voi perua <b>Kumoa</b>-napilla.</p>`, [{t: "Peruuta", v: null}, {t: "Muuta linkiksi", v: "y", cls: "primary"}]);
+          if (!ok){ e.target.value = f.type; return; }
+        }
+      }
+      fieldTouch(); convert(t, f, nt); renderFields(); structChanged(); toast("Kentän tyyppi vaihdettu: " + TYPES[f.type]);
+    };
+    const lt = row.querySelector(".ltab");
+    if (lt) lt.onchange = () => { fieldTouch(); f.link = lt.value; f.show = ""; t.records.forEach(r => r.v[f.id] = ""); renderFields(); structChanged(); };
+    const ls = row.querySelector(".lshow");
+    if (ls) ls.onchange = () => { fieldTouch(); f.show = ls.value; structChanged(); };
+    row.querySelector(".fup").onclick = () => { fieldTouch(); t.fields.splice(i - 1, 0, t.fields.splice(i, 1)[0]); renderFields(); structChanged(); };
+    row.querySelector(".fdown").onclick = () => { fieldTouch(); t.fields.splice(i + 1, 0, t.fields.splice(i, 1)[0]); renderFields(); structChanged(); };
+    row.querySelector(".fdel").onclick = async () => {
+      const used = t.records.some(r => display(t, f, r.v[f.id]) !== "");
+      const refBy = doc.tables.some(x => x.fields.some(g => g.type === "link" && g.link === t.id && g.show === f.id));
+      if (used || refBy){
+        const ok = await dialog("Poistetaanko kenttä?", `<p>Kenttä <b>${esc(f.name)}</b>${used ? " ja sen tiedot poistetaan kaikista korteista" : " poistetaan"}. Myös raporttien sarakkeet ja ehdot, joissa kenttää käytetään, poistuvat. Poiston voi perua <b>Kumoa</b>-napilla.</p>`,
+          [{t: "Peruuta", v: null}, {t: "Poista kenttä", v: "y", cls: "danger"}]);
+        if (!ok) return;
+      }
+      fieldTouch();
+      t.fields = t.fields.filter(x => x !== f); t.records.forEach(r => delete r.v[f.id]);
+      const s = view.sorts[t.id]; if (s && s.f.split(">")[0] === f.id) delete view.sorts[t.id];
+      renderFields(); structChanged();
+    };
+  });
+}
+function convert(t, f, nt){
+  const old = f.type; if (old === nt) return;
+  for (const r of t.records){
+    const v = r.v[f.id];
+    const s = display(t, f, v);
+    let nv;
+    if (nt === "link") nv = "";
+    else if (nt === "bool") nv = /^(kyllä|k|x|1|true|on|✓)$/i.test(s.trim());
+    else if (nt === "date") nv = toIso(s);
+    else nv = s;
+    r.v[f.id] = nv;
+  }
+  f.type = nt;
+  if (nt === "link"){ const other = doc.tables.find(x => x !== t) || t; f.link = other.id; f.show = ""; f.show = (showField(f) || {}).id || ""; }
+  else { delete f.link; delete f.show; }
+}
+$("tblName").addEventListener("input", () => { fieldTouch(); T().name = $("tblName").value.trim() || "Taulukko"; render(); autosave(); });
+$("bAddField").onclick = () => {
+  const t = T(); if (t.fields.length >= MAX_FIELDS) return;
+  fieldTouch();
+  const f = {id: "f" + uid(), name: "Uusi kenttä", type: "text"}; t.fields.push(f);
+  t.records.forEach(r => r.v[f.id] = "");
+  renderFields(); render(); autosave();
+  const inp = $("fieldList").querySelector(`.frow[data-id="${f.id}"] .fname`); inp.focus(); inp.select();
+};
+$("bFields").onclick = () => { if ($("fieldPanel").classList.contains("open")) closePanel("fieldPanel"); else openFields(); };
+
+/* ---------- Tiedostot ---------- */
+function setDoc(d){ doc.name = d.name; doc.tables = d.tables; doc.reports = d.reports; doc.fileName = d.fileName || ""; view.t = doc.tables[0].id; view.sorts = {}; view.cur = null; view.rep = null; view.hist = []; view.q = ""; $("q").value = ""; view.mode = "list"; }
+$("bNew").onclick = async () => {
+  blurInputs();
+  const html = "<p>Ruudulla oleva tietokanta poistuu. Jos haluat säilyttää sen, tallenna se ensin tiedostoon 💾-napilla. Uuden aloittamisen voi perua <b>Kumoa</b>-napilla.</p>" +
+    Object.keys(TEMPLATES).map(k => `<button class="choice" data-v="${k}"><b>${TEMPLATES[k].name}</b><span>${TEMPLATES[k].desc}</span></button>`).join("") +
+    `<button class="choice" data-v="blank"><b>Tyhjä tietokanta</b><span>Yksi tyhjä taulukko, jonka kentät teet itse.</span></button>
+     <div class="checks"><label><input type="checkbox" id="exChk" checked> Lisää mallipohjaan esimerkkikortit</label></div>`;
+  const pr = dialog("Uusi tietokanta", html, [{t: "Peruuta", v: null}]);
+  let withEx = true; $("exChk").onchange = () => { withEx = $("exChk").checked; };
+  const k = await pr; if (!k) return;
+  pushUndo();
+  setDoc(k === "blank" ? blankDoc() : buildFromTemplate(k, withEx));
+  changed();
+  if (k === "blank") openFields();
+  toast("Uusi tietokanta: " + doc.name);
+};
+$("bSave").onclick = async () => {
+  blurInputs();
+  const r = await dialog("Tallenna tiedostoon", `<p>Koko tietokanta (${doc.tables.length} ${doc.tables.length === 1 ? "taulukko" : "taulukkoa"} ja raportit) tallennetaan tiedostoksi laitteen <b>Lataukset</b>-kansioon.</p>
+    <div class="row"><label for="fn">Tiedoston nimi</label><input type="text" id="fn" maxlength="60" value="${esc(doc.fileName || doc.name)}"></div>`,
+    [{t: "Peruuta", v: null}, {t: "Tallenna", v: "ok", cls: "primary"}], "fn");
+  if (r !== "ok") return;
+  const name = cleanName($("fn").value).replace(/\.json$/i, "") || "Oma tietokanta";
+  doc.fileName = name; autosave();
+  download(name + ".json", new Blob([JSON.stringify(fileData(), null, 1)], {type: "application/json"}));
+  toast("Tallennettu: " + name + ".json (Lataukset-kansio)");
+};
+$("bOpen").onclick = () => { blurInputs(); $("fileIn").value = ""; $("fileIn").click(); };
+$("fileIn").onchange = () => {
+  const f = $("fileIn").files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    let d; try { d = JSON.parse(rd.result); } catch(e){ d = null; }
+    if (!d || d.app !== "OmaTietokanta" || !(Array.isArray(d.tables) || Array.isArray(d.fields))){ toast("Tiedostoa ei voitu avata: se ei ole OmaTietokannan tiedosto", 4000); return; }
+    const ok = await dialog("Avataanko tiedosto?", `<p>Tiedosto <b>${esc(f.name)}</b> korvaa ruudulla olevan tietokannan. Avauksen voi perua <b>Kumoa</b>-napilla.</p>`,
+      [{t: "Peruuta", v: null}, {t: "Avaa", v: "y", cls: "primary"}]);
+    if (!ok) return;
+    pushUndo();
+    const n = fixDoc(d); n.fileName = f.name.replace(/\.json$/i, ""); setDoc(n);
+    changed(); toast("Avattu: " + f.name);
+  };
+  rd.readAsText(f);
+};
+$("bCsv").onclick = () => {
+  if (view.t === "rep"){ toast("Valitse ensin taulukko alareunan välilehdistä"); return; }
+  const t = T(); if (!t.fields.length){ toast("Taulukossa ei ole kenttiä"); return; }
+  const name = cleanName(t.name) || "taulukko";
+  download(name + ".csv", new Blob([csvRows(t.fields.map(f => f.name), visible().map(r => t.fields.map(f => display(t, f, r.v[f.id]))))], {type: "text/csv"}));
+  toast("Viety: " + name + ".csv (Lataukset-kansio)");
+};
+$("bPrint").onclick = async () => {
+  blurInputs();
+  if (view.t === "rep"){ const rp = doc.reports.find(r => r.id === view.rep); if (rp) printReport(rp); else toast("Ei tulostettavaa raporttia"); return; }
+  const t = T(), list = visible();
+  if (!list.length){ toast("Ei tulostettavia kortteja"); return; }
+  const how = await dialog("Tulosta", `<p>Tulostetaan taulukosta <b>${esc(t.name)}</b> ${list.length} ${list.length === 1 ? "kortti" : "korttia"}${view.q ? " (haun tulokset)" : ""}.</p>
+    <button class="choice" data-v="table"><b>Taulukkona</b><span>Kortit riveinä, kentät sarakkeina. Sopii, kun kenttiä on vähän.</span></button>
+    <button class="choice" data-v="cards"><b>Kortteina</b><span>Jokainen kortti omana laatikkonaan kaikkine tietoineen.</span></button>
+    <p style="color:var(--muted);font-size:.9em">Vinkki: useamman taulukon tiedot saat samaan tulosteeseen 📊 Raportit -välilehdeltä.</p>`, [{t: "Peruuta", v: null}]);
+  if (!how) return;
+  let h = `<style>@page{size:A4 ${how === "table" && t.fields.length > 5 ? "landscape" : "portrait"}}</style><h1>${esc(t.name)}</h1><p class="meta">${list.length} ${list.length === 1 ? "kortti" : "korttia"} · tulostettu ${today()}</p>`;
+  if (how === "table"){
+    h += "<table><thead><tr>" + t.fields.map(f => `<th>${esc(f.name)}</th>`).join("") + "</tr></thead><tbody>" +
+      list.map(r => "<tr>" + t.fields.map(f => `<td>${esc(display(t, f, r.v[f.id]))}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
+  } else {
+    h += list.map(r => `<div class="pc">` + t.fields.map(f => { const s = display(t, f, r.v[f.id]); return s ? `<div><b>${esc(f.name)}:</b> ${esc(s)}</div>` : ""; }).join("") + `</div>`).join("");
+  }
+  $("print").innerHTML = h; document.body.classList.add("printing");
+  setTimeout(() => window.print(), 60);
+};
+addEventListener("afterprint", () => { document.body.classList.remove("printing"); $("print").innerHTML = ""; });
+$("bWipe").onclick = async () => {
+  const ok = await dialog("Poistetaanko kaikki tiedot?", "<p>Tietokanta poistetaan tämän laitteen selaimesta. Tiedostoiksi tallennetut tietokannat säilyvät. Tätä <b>ei voi perua</b>.</p>",
+    [{t: "Peruuta", v: null}, {t: "Poista kaikki", v: "y", cls: "danger"}]);
+  if (!ok) return;
+  lsDel(STORE_KEY); undoStack.length = 0; redoStack.length = 0;
+  setDoc(buildFromTemplate("osoite", false));
+  closePanel("setPanel"); render(); updUndo();
+  toast("Tiedot poistettu tästä laitteesta");
+};
+
+/* ---------- Näppäimet ---------- */
+document.addEventListener("keydown", e => {
+  const ctl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if ($("dlg").classList.contains("open")){ if (e.key === "Escape") closeDlg(null); return; }
+  if (ctl && k === "s"){ e.preventDefault(); $("bSave").click(); return; }
+  if (e.key === "Escape"){ const p = document.querySelector(".panel.open"); if (p) closePanel(p.id); return; }
+  const tg = e.target.tagName; if (tg === "TEXTAREA" || tg === "INPUT" || tg === "SELECT") return;
+  if (ctl && k === "z" && !e.shiftKey){ e.preventDefault(); undo(); }
+  else if (ctl && (k === "y" || (k === "z" && e.shiftKey))){ e.preventDefault(); redo(); }
+  else if (view.t !== "rep" && view.mode === "card" && (e.key === "ArrowRight" || e.key === "PageDown")){ const b = $("cNext"); if (b && !b.disabled){ e.preventDefault(); b.click(); } }
+  else if (view.t !== "rep" && view.mode === "card" && (e.key === "ArrowLeft" || e.key === "PageUp")){ const b = $("cPrev"); if (b && !b.disabled){ e.preventDefault(); b.click(); } }
+});
+
+/* ---------- Paneelit ---------- */
+function togglePanel(id){ const p = $(id); if (p.classList.contains("open")) closePanel(id); else openPanel(id); }
+function openPanel(id){ blurInputs(); document.querySelectorAll(".panel.open").forEach(p => { if (p.id !== "dlg") p.classList.remove("open"); }); $(id).classList.add("open"); }
+function closePanel(id){ $(id).classList.remove("open"); if (id === "fieldPanel") fieldSnap = null; if (id === "repPanel") repDraft = null; }
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closePanel(b.dataset.close));
+document.querySelectorAll(".panel").forEach(p => p.addEventListener("click", e => { if (e.target === p && p.id !== "dlg" && p.id !== "repPanel") closePanel(p.id); }));
+$("bHelp").onclick = () => togglePanel("helpPanel");
+$("bSet").onclick = () => togglePanel("setPanel");
+
+/* ---------- Kysymysikkuna ---------- */
+let dlgResolve = null;
+function dialog(title, body, buttons, focusId){
+  $("dlgTitle").textContent = title; $("dlgBody").innerHTML = body;
+  $("dlgBtns").innerHTML = buttons.map((b, i) => `<button class="btn ${b.cls || ""}" data-i="${i}">${esc(b.t)}</button>`).join("");
+  $("dlg").classList.add("open");
+  return new Promise(res => {
+    dlgResolve = res;
+    $("dlgBtns").querySelectorAll("button").forEach(btn => btn.onclick = () => closeDlg(buttons[+btn.dataset.i].v));
+    $("dlgBody").querySelectorAll(".choice").forEach(btn => btn.onclick = () => closeDlg(btn.dataset.v));
+    const fi = focusId && $(focusId);
+    if (fi){ setTimeout(() => { fi.focus(); fi.select(); }, 50); fi.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); closeDlg("ok"); } }); }
+  });
+}
+function closeDlg(v){ $("dlg").classList.remove("open"); const r = dlgResolve; dlgResolve = null; if (r) r(v); }
+
+/* ---------- Asetukset ---------- */
+let settings = {fs: 17};
+try { Object.assign(settings, JSON.parse(lsGet(SET_KEY) || "{}")); } catch(e){}
+function applySettings(){
+  document.documentElement.style.setProperty("--fs", settings.fs + "px");
+  document.querySelectorAll("#fsBtns .btn").forEach(b => b.classList.toggle("on", +b.dataset.fs === settings.fs));
+  setTimeout(setTopH, 0);
+}
+document.querySelectorAll("#fsBtns .btn").forEach(b => b.onclick = () => { settings.fs = +b.dataset.fs; lsSet(SET_KEY, JSON.stringify(settings)); applySettings(); });
+
+/* ---------- Käynnistys ---------- */
+document.querySelectorAll(".vtxt").forEach(e => e.textContent = "v" + VERSION);
+$("ver").textContent = "v" + VERSION;
+function setTopH(){ document.documentElement.style.setProperty("--toph", document.querySelector(".top").offsetHeight + "px"); }
+(function load(){
+  let d = null; try { d = JSON.parse(lsGet(STORE_KEY) || "null"); } catch(e){}
+  if (d && d.app === "OmaTietokanta"){ doc = null; doc = fixDoc(d); const vt = d.view && d.view.t; view.t = (vt === "rep" || (vt && tbl(vt))) ? vt : doc.tables[0].id; }
+  else { doc = buildFromTemplate("osoite", true); view.t = doc.tables[0].id; }
+})();
+applySettings(); setTopH(); addEventListener("resize", setTopH);
+render(); updUndo();
+
+/* Tallenna heti, kun sivu siirtyy taustalle tai suljetaan (esim. tabletissa sovelluksen vaihto) */
+function flushSave(){
+  if (!saveT) return;
+  clearTimeout(saveT); saveT = null;
+  const st = window.setTimeout; window.setTimeout = f => { f(); return 0; };   // aja ajastettu tallennus heti
+  try { autosave(); } finally { window.setTimeout = st; }
+  saveT = null;
+}
+addEventListener("pagehide", flushSave);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSave(); });
+
+/* Asennettava sovellus (PWA): toimii, kun ohjelma avataan verkkosivulta */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+</script>
+</body>
+</html>

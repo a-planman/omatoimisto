@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>OmaPiirto</title>
+<meta name="description" content="OmaPiirto (DiKi ry): helppo piirto-ohjelma.">
+<meta name="theme-color" content="#1f5fa8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --fs:17px;
+  --bg:#f4f6f8; --panel:#ffffff; --line:#c9d1d9; --line2:#e3e8ed;
+  --ink:#1d2733; --muted:#5b6774; --accent:#1f5fa8; --accent-soft:#e3eefb;
+  --bad:#c62828; --head:#eef1f4;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;font-size:var(--fs);color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+[hidden]{display:none!important}
+
+/* Yläpalkki */
+.top{display:flex;align-items:center;gap:.5em;padding:.45em .7em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.2em;margin-right:auto;white-space:nowrap}
+.brand small{font-weight:400;font-size:.6em;color:var(--muted);margin-left:.35em}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:.45em;padding:.4em .75em;min-height:2.4em;display:inline-flex;align-items:center;gap:.35em;white-space:nowrap}
+.btn:hover{background:var(--accent-soft)}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.danger{color:var(--bad);border-color:#e3b4b4}
+.btn:disabled{opacity:.4;cursor:default}
+.btn .ico{font-size:1.05em;line-height:1}
+
+/* Työkalurivit */
+.tools{display:flex;align-items:center;gap:.35em;padding:.4em .7em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:0 .25em}
+.tools .btn{min-width:2.6em;justify-content:center;padding:.4em .6em}
+.tools .glyph{font-weight:700;font-size:1.1em;line-height:1;min-width:1em;text-align:center}
+.sw{width:2.2em;height:2.2em;border-radius:50%;border:2px solid var(--line);padding:0;flex:none}
+.sw.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--accent);border-color:#fff}
+.custom{position:relative;display:inline-flex;align-items:center;gap:.35em;border:1px solid var(--line);border-radius:.45em;padding:.2em .5em;min-height:2.4em;cursor:pointer;background:var(--panel)}
+.custom:hover{background:var(--accent-soft)}
+.custom input{width:2em;height:2em;border:0;padding:0;background:none;cursor:pointer}
+.custom.on{border:2px solid var(--accent)}
+.dot{display:inline-block;background:currentColor;border-radius:50%}
+.tlabel{color:var(--muted);font-size:.9em;margin-right:.1em}
+
+/* Piirtoalue */
+.wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:1em;overflow:hidden;background:#dfe4e9}
+.stage{position:relative;flex:none;box-shadow:0 3px 14px rgba(0,0,0,.2);background:#fff}
+.stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#ov{touch-action:none;cursor:crosshair}
+.msg{padding:.25em .8em;min-height:1.7em;font-size:.88em;color:var(--muted);background:var(--panel);border-top:1px solid var(--line)}
+
+/* Paneelit (ohje, asetukset, kysymykset) */
+.panel{position:fixed;inset:var(--toph,0px) 0 0 0;background:rgba(20,30,40,.35);display:none;z-index:20;align-items:flex-start;justify-content:center;padding:1em .6em;overflow:auto}
+.panel.open{display:flex}
+.card{background:#fff;border-radius:.7em;box-shadow:0 8px 30px rgba(0,0,0,.25);width:min(100%,52em);padding:1em 1.2em 1.2em;position:relative}
+.card h2{margin:.1em 0 .6em;font-size:1.3em}
+.card h3{margin:1.2em 0 .3em;font-size:1.05em}
+.card p,.card li{line-height:1.5}
+.card .close{position:absolute;top:.6em;right:.6em}
+.row{display:flex;gap:.6em;align-items:center;flex-wrap:wrap;margin:.5em 0}
+.row label{min-width:9em}
+.row input[type=text]{padding:.45em .5em;border:1px solid var(--line);border-radius:.4em;min-width:12em;flex:1}
+.card textarea{width:100%;min-height:5em;padding:.45em .5em;border:1px solid var(--line);border-radius:.4em;resize:vertical}
+.choice{display:flex;gap:.8em;align-items:center;width:100%;text-align:left;margin:.4em 0;padding:.6em 1em;border:1px solid var(--line);border-radius:.5em;background:#fff}
+.choice:hover{background:var(--accent-soft)}
+.choice b{display:block}
+.choice span{color:var(--muted);font-size:.9em}
+.choice .pap{flex:none;border:2px solid #9fb3c8;background:#fff;border-radius:2px}
+kbd{background:var(--head);border:1px solid var(--line);border-radius:.3em;padding:0 .3em;font-size:.9em}
+#dlg{inset:0;z-index:30}
+
+/* Ilmoitus */
+.toast{position:fixed;left:50%;bottom:4.5em;transform:translateX(-50%);background:#22303d;color:#fff;padding:.6em 1.1em;border-radius:.5em;z-index:40;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
+.toast.show{opacity:1}
+
+/* Tulostus: vain piirros */
+#print{display:none}
+@media print{
+  html,body{height:auto;overflow:visible;display:block;background:#fff}
+  body.printing > *:not(#print){display:none!important}
+  body.printing #print{display:block;text-align:center}
+  #print img{max-width:100%;max-height:95vh;object-fit:contain}
+}
+@media (max-width:440px){ .btn .lbl{display:none} .brand{font-size:1.05em} .tlabel{display:none} }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">OmaPiirto<small id="ver"></small></div>
+  <button class="btn" id="bNew"><span class="ico">📄</span><span class="lbl">Uusi</span></button>
+  <button class="btn" id="bOpen" title="Avaa kuva tai valokuva laitteelta"><span class="ico">📂</span><span class="lbl">Avaa</span></button>
+  <button class="btn" id="bSave" title="Tallenna kuvaksi (Ctrl+S)"><span class="ico">💾</span><span class="lbl">Tallenna</span></button>
+  <button class="btn" id="bPrint"><span class="ico">🖨️</span><span class="lbl">Tulosta</span></button>
+  <button class="btn" id="bHelp"><span class="ico">❓</span><span class="lbl">Ohjeet</span></button>
+  <button class="btn" id="bSet"><span class="ico">⚙️</span><span class="lbl">Asetukset</span></button>
+</div>
+
+<div class="tools" id="toolRow">
+  <button class="btn" id="bUndo" title="Kumoa (Ctrl+Z)">↶ <span class="lbl">Kumoa</span></button>
+  <button class="btn" id="bRedo" title="Tee uudelleen (Ctrl+Y)">↷ <span class="lbl">Uudelleen</span></button>
+  <span class="sep"></span>
+  <button class="btn" data-tool="pen" title="Kynä: piirrä vapaasti">✏️ <span class="lbl">Kynä</span></button>
+  <button class="btn" data-tool="eraser" title="Pyyhekumi: pyyhi valkoiseksi">🧽 <span class="lbl">Kumi</span></button>
+  <button class="btn" data-tool="line" title="Suora viiva"><span class="glyph">╱</span> <span class="lbl">Viiva</span></button>
+  <button class="btn" data-tool="arrow" title="Nuoli"><span class="glyph">➚</span> <span class="lbl">Nuoli</span></button>
+  <button class="btn" data-tool="rect" title="Suorakulmio"><span class="glyph">▭</span> <span class="lbl">Laatikko</span></button>
+  <button class="btn" data-tool="ellipse" title="Ympyrä tai soikio"><span class="glyph">◯</span> <span class="lbl">Ympyrä</span></button>
+  <button class="btn" data-tool="fill" title="Täyttö: väritä alue">🪣 <span class="lbl">Täyttö</span></button>
+  <button class="btn" data-tool="text" title="Kirjoita tekstiä kuvaan"><span class="glyph">T</span> <span class="lbl">Teksti</span></button>
+  <span class="sep"></span>
+  <button class="btn" id="bFilled" title="Laatikko ja ympyrä täytettyinä tai ääriviivoina">◼ <span class="lbl">Täytetty</span></button>
+</div>
+
+<div class="tools" id="colorRow">
+  <span class="tlabel">Väri</span>
+  <span id="swatches" style="display:contents"></span>
+  <label class="custom" id="customBox" title="Valitse oma väri"><span class="lbl">Oma</span><input type="color" id="customColor" value="#7b2cbf"></label>
+  <span class="sep"></span>
+  <span class="tlabel">Paksuus</span>
+  <button class="btn" data-w="0" title="Ohut"><span class="dot" style="width:4px;height:4px"></span></button>
+  <button class="btn" data-w="1" title="Keskipaksu"><span class="dot" style="width:9px;height:9px"></span></button>
+  <button class="btn" data-w="2" title="Paksu"><span class="dot" style="width:15px;height:15px"></span></button>
+  <button class="btn" data-w="3" title="Erittäin paksu"><span class="dot" style="width:22px;height:22px"></span></button>
+</div>
+
+<div class="wrap" id="wrap"><div class="stage" id="stage"><canvas id="cv"></canvas><canvas id="ov"></canvas></div></div>
+<div class="msg" id="msg"></div>
+
+<!-- Ohjeet -->
+<div class="panel" id="helpPanel"><div class="card">
+  <button class="btn close" data-close="helpPanel">✕ Sulje</button>
+  <h2>Ohjeet – OmaPiirto <span class="vtxt"></span></h2>
+  <p><b>OmaPiirto</b> on yksinkertainen piirto-ohjelma. Sillä voi piirtää ja värittää, tehdä kortin tai kyltin, merkitä valokuvaan nuolen tai kirjoittaa kuvaan tekstiä. Piirtäminen onnistuu hiirellä, sormella tai kosketuskynällä. Ohjelma ei tarvitse asennusta eikä verkkoyhteyttä. Käynnistät sen avaamalla tiedoston OmaPiirto.html. Jos sait ohjelman zip-pakettina, pura paketti ensin kansioksi.</p>
+
+  <h3>Tabletti ja puhelin</h3>
+  <ul>
+    <li>Jos ohjelma on julkaistu verkkosivulla, voit asentaa sen laitteeseen. Avaa sivu Chromessa, napauta oikean yläkulman valikkoa <b>⋮</b> ja valitse <b>Asenna sovellus</b> tai <b>Lisää aloitusnäytölle</b>.</li>
+    <li>Asennuksen jälkeen OmaPiirto avautuu aloitusnäytön kuvakkeesta ja toimii myös ilman verkkoyhteyttä.</li>
+    <li>Tabletissa <b>Lataukset</b>-kansio, johon tallennetut tiedostot menevät, löytyy Tiedostot-sovelluksesta.</li>
+  </ul>
+
+  <h3>Piirtäminen</h3>
+  <ul>
+    <li>Valitse ylemmältä työkaluriviltä työkalu ja alemmalta riviltä väri ja viivan paksuus. Valittu vaihtoehto näkyy sinisenä tai renkaalla merkittynä.</li>
+    <li>Piirrä painamalla hiiren nappi alas (tai sormi ruutuun) ja liikuttamalla. Kun nostat sormen tai päästät napin, viiva on valmis.</li>
+  </ul>
+
+  <h3>Työkalut</h3>
+  <ul>
+    <li><b>✏️ Kynä</b> piirtää vapaasti. Yksi napautus tekee pisteen.</li>
+    <li><b>🧽 Kumi</b> pyyhkii valkoiseksi. Kumin koko määräytyy valitusta paksuudesta.</li>
+    <li><b>╱ Viiva</b> ja <b>➚ Nuoli</b>: paina alas viivan alkukohdassa ja vedä loppukohtaan.</li>
+    <li><b>▭ Laatikko</b> ja <b>◯ Ympyrä</b>: vedä kulmasta vastakkaiseen kulmaan. <b>◼ Täytetty</b> -napilla valitset, tuleeko muodosta umpinainen vai pelkkä reunaviiva.</li>
+    <li><b>🪣 Täyttö</b> värittää yhtenäisen alueen valitulla värillä. Napauta aluetta, esimerkiksi ympyrän sisäpuolta. Jos ääriviivassa on aukko, väri valuu myös sen ulkopuolelle. Silloin paina <b>Kumoa</b> ja sulje aukko.</li>
+    <li><b>T Teksti</b>: napauta kohtaa, johon tekstin vasen yläkulma tulee. Kirjoita teksti avautuvaan ikkunaan ja valitse koko.</li>
+  </ul>
+
+  <h3>Värit ja paksuus</h3>
+  <ul>
+    <li>Napauta väripalloa. <b>Oma</b>-kohdasta voit valita minkä tahansa värin.</li>
+    <li>Viivan paksuuksia on neljä. Paksuus vaikuttaa kynään, kumiin, viivaan, nuoleen ja muotojen reunaviivaan.</li>
+  </ul>
+
+  <h3>Virheiden korjaaminen</h3>
+  <p><b>↶ Kumoa</b> peruu edellisen piirroksen ja <b>↷ Uudelleen</b> palauttaa sen. Kumota voi useita vaiheita taaksepäin. Pikanäppäimet ovat <kbd>Ctrl+Z</kbd> ja <kbd>Ctrl+Y</kbd> (Macissa <kbd>Cmd</kbd>).</p>
+
+  <h3>Tallentaminen, avaaminen ja tulostus</h3>
+  <ul>
+    <li>Ohjelma tallentaa piirroksen automaattisesti <b>tämän laitteen selaimeen</b>. Kun avaat ohjelman uudelleen samalla laitteella ja selaimella, piirros on tallella.</li>
+    <li><b>💾 Tallenna</b> tallentaa piirroksen kuvatiedostoksi (PNG) laitteen <b>Lataukset</b>-kansioon. Kuvan voi liittää sähköpostiin, OmaTeksturiin tai OmaDiaan.</li>
+    <li><b>📂 Avaa</b> avaa kuvan tai valokuvan laitteelta. Voit piirtää sen päälle, esimerkiksi lisätä nuolen tai tekstin. Alkuperäinen kuvatiedosto ei muutu, ellet tallenna samalla nimellä.</li>
+    <li><b>📄 Uusi</b> aloittaa tyhjän paperin. Valitse paperin suunta: vaaka, pysty tai neliö. Uudenkin aloittamisen voi perua Kumoa-napilla.</li>
+    <li><b>🖨️ Tulosta</b> tulostaa piirroksen. Tulostusikkunassa voit valita myös <b>Tallenna PDF-muodossa</b>.</li>
+  </ul>
+
+  <h3>Asetukset</h3>
+  <p><b>⚙️ Asetukset</b> -napista voit muuttaa ohjelman painikkeiden tekstin kokoa ja poistaa piirroksen tästä laitteesta. Ohjeet ja Asetukset suljetaan samasta napista, jolla ne avattiin, tai <b>✕ Sulje</b>-napista.</p>
+
+  <h3>Tuki</h3>
+  <p>Ohjelma: OmaPiirto <span class="vtxt"></span>, DiKi ry, <a href="https://dikiry.fi" target="_blank" rel="noopener">dikiry.fi</a>. Kerro ongelmatilanteissa myös versionumero, joka näkyy ohjelman nimen vieressä.<br>Tuki: <a href="mailto:tuki.diki2026@gmail.com"><b>tuki.diki2026@gmail.com</b></a></p>
+</div></div>
+
+<!-- Asetukset -->
+<div class="panel" id="setPanel"><div class="card">
+  <button class="btn close" data-close="setPanel">✕ Sulje</button>
+  <h2>Asetukset</h2>
+  <div class="row"><label>Tekstin koko</label>
+    <span id="fsBtns">
+      <button class="btn" data-fs="15">Pieni</button>
+      <button class="btn" data-fs="17">Normaali</button>
+      <button class="btn" data-fs="20">Suuri</button>
+      <button class="btn" data-fs="23">Erittäin suuri</button>
+    </span>
+  </div>
+  <div class="row"><label>Tiedot</label>
+    <button class="btn danger" id="bWipe">Poista piirros tästä laitteesta</button>
+  </div>
+  <p style="color:var(--muted);font-size:.9em">OmaPiirto <span class="vtxt"></span> · DiKi ry</p>
+</div></div>
+
+<!-- Yleinen kysymysikkuna -->
+<div class="panel" id="dlg"><div class="card" style="width:min(100%,34em)">
+  <h2 id="dlgTitle"></h2>
+  <div id="dlgBody"></div>
+  <div class="row" id="dlgBtns" style="justify-content:flex-end;margin-top:1em"></div>
+</div></div>
+
+<div id="print"></div>
+<input type="file" id="fileIn" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none">
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const VERSION = "1.1";   // päivitä versio tähän ja tiedostoon sw.js
+const STORE_KEY = "OmaPiirto.kuva";
+const SET_KEY = "OmaPiirto.settings";
+const PAPERS = {vaaka: [1600, 1100, "Vaaka", "Leveä paperi"], pysty: [1100, 1550, "Pysty", "Korkea paperi, kuten A4-arkki"], nelio: [1300, 1300, "Neliö", "Yhtä leveä kuin korkea"]};
+const COLORS = [["#000000","Musta"],["#ffffff","Valkoinen"],["#8a8f96","Harmaa"],["#d62828","Punainen"],["#f77f00","Oranssi"],["#ffd60a","Keltainen"],["#2a9d3f","Vihreä"],["#1f5fa8","Sininen"],["#4cc9f0","Vaaleansininen"],["#7b2cbf","Violetti"],["#ff6fb5","Vaaleanpunainen"],["#8b5a2b","Ruskea"]];
+const WIDTHS = [3, 8, 16, 32];
+const TEXT_SIZES = [[28, "Pieni"], [44, "Keskikokoinen"], [68, "Suuri"], [110, "Erittäin suuri"]];
+const TOOLS = {pen: "Kynä", eraser: "Kumi", line: "Viiva", arrow: "Nuoli", rect: "Laatikko", ellipse: "Ympyrä", fill: "Täyttö", text: "Teksti"};
+const HINTS = {
+  pen: "Piirrä vetämällä.", eraser: "Pyyhi vetämällä.", line: "Paina alas alkukohdassa ja vedä loppukohtaan.",
+  arrow: "Paina alas alkukohdassa ja vedä kohtaan, johon nuoli osoittaa.", rect: "Vedä kulmasta vastakkaiseen kulmaan.",
+  ellipse: "Vedä kulmasta vastakkaiseen kulmaan.", fill: "Napauta aluetta, jonka haluat värittää.", text: "Napauta kohtaa, johon teksti tulee."
+};
+
+/* ---------- Apufunktiot ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(t, ms){ const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), ms || 2600); }
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); return true; } catch(e){ return false; } }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function download(name, blob){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+
+/* ---------- Tila ---------- */
+const cv = $("cv"), ov = $("ov"), ctx = cv.getContext("2d", {willReadFrequently: true}), octx = ov.getContext("2d");
+const st = {tool: "pen", color: "#000000", w: 1, filled: false, fileName: ""};
+let settings = {fs: 17};
+try { Object.assign(settings, JSON.parse(lsGet(SET_KEY) || "{}")); } catch(e){}
+if (settings.tool && TOOLS[settings.tool]) st.tool = settings.tool;
+if (typeof settings.color === "string" && /^#[0-9a-f]{6}$/i.test(settings.color)) st.color = settings.color;
+if (settings.w >= 0 && settings.w <= 3) st.w = settings.w;
+st.filled = !!settings.filled;
+function saveSettings(){ settings.tool = st.tool; settings.color = st.color; settings.w = st.w; settings.filled = st.filled; lsSet(SET_KEY, JSON.stringify(settings)); }
+
+function setSize(w, h){ cv.width = ov.width = w; cv.height = ov.height = h; fit(); }
+function blank(w, h){ setSize(w, h); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); }
+
+/* ---------- Sovitus näytölle ---------- */
+const wrap = $("wrap"), stage = $("stage");
+function fit(){
+  const pad = 32, w = wrap.clientWidth - pad, h = wrap.clientHeight - pad;
+  const sc = Math.max(0.05, Math.min(w / cv.width, h / cv.height, 1.5));
+  stage.style.width = Math.round(cv.width * sc) + "px"; stage.style.height = Math.round(cv.height * sc) + "px";
+}
+
+/* ---------- Kumoa / uudelleen: tallennetaan vain muuttunut alue ---------- */
+const undoStack = [], redoStack = [];
+const MAX_BYTES = 80e6;
+let before = null;
+function begin(){ before = ctx.getImageData(0, 0, cv.width, cv.height); }
+function cut(img, x, y, w, h){
+  const out = new ImageData(w, h), s = new Uint32Array(img.data.buffer), d = new Uint32Array(out.data.buffer), W = img.width;
+  for (let r = 0; r < h; r++) d.set(s.subarray((y + r) * W + x, (y + r) * W + x + w), r * w);
+  return out;
+}
+function end(){
+  if (!before) return;
+  const now = ctx.getImageData(0, 0, cv.width, cv.height), W = cv.width, H = cv.height;
+  const a = new Uint32Array(before.data.buffer), b = new Uint32Array(now.data.buffer);
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++){
+    const o = y * W; let rowHit = false, fx = -1, lx = -1;
+    for (let x = 0; x < W; x++){ if (a[o + x] !== b[o + x]){ if (fx < 0) fx = x; lx = x; rowHit = true; } }
+    if (rowHit){ if (fx < x0) x0 = fx; if (lx > x1) x1 = lx; if (y < y0) y0 = y; y1 = y; }
+  }
+  if (x1 >= 0){
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    record({x: x0, y: y0, b: cut(before, x0, y0, w, h), a: cut(now, x0, y0, w, h)});
+  }
+  before = null;
+}
+function record(e){
+  undoStack.push(e); redoStack.length = 0;
+  let bytes = 0; for (const u of undoStack) bytes += u.b.data.length * 2;
+  while (undoStack.length > 1 && (bytes > MAX_BYTES || undoStack.length > 50)){ const u = undoStack.shift(); bytes -= u.b.data.length * 2; }
+  updUndo(); autosave();
+}
+function recordFull(oldImg){   // koko kuva vaihtui (uusi, avaa); koko voi muuttua
+  record({full: true, b: oldImg, a: ctx.getImageData(0, 0, cv.width, cv.height)});
+}
+function applyEntry(e, img){
+  if (e.full){ setSize(img.width, img.height); ctx.putImageData(img, 0, 0); }
+  else ctx.putImageData(img, e.x, e.y);
+}
+function undo(){ if (!undoStack.length) return; const e = undoStack.pop(); applyEntry(e, e.b); redoStack.push(e); updUndo(); autosave(); toast("Kumottu", 1200); }
+function redo(){ if (!redoStack.length) return; const e = redoStack.pop(); applyEntry(e, e.a); undoStack.push(e); updUndo(); autosave(); toast("Tehty uudelleen", 1200); }
+function updUndo(){ $("bUndo").disabled = !undoStack.length; $("bRedo").disabled = !redoStack.length; }
+$("bUndo").onclick = undo; $("bRedo").onclick = redo;
+
+/* ---------- Automaattinen tallennus ---------- */
+let saveT = null, warned = false;
+function autosave(){
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    let ok = lsSet(STORE_KEY, JSON.stringify({w: cv.width, h: cv.height, name: st.fileName, img: cv.toDataURL("image/png")}));
+    if (!ok) ok = lsSet(STORE_KEY, JSON.stringify({w: cv.width, h: cv.height, name: st.fileName, img: cv.toDataURL("image/jpeg", 0.9)}));
+    if (!ok && !warned){ warned = true; toast("Kuva on liian suuri selaimen muistiin. Tallenna se tiedostoon 💾-napilla.", 6000); }
+  }, 900);
+}
+
+/* ---------- Piirtäminen ---------- */
+const lw = () => WIDTHS[st.w];
+function pt(e){ const r = ov.getBoundingClientRect(); return {x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height}; }
+function strokeStyle(g, color, w){ g.strokeStyle = color; g.fillStyle = color; g.lineWidth = w; g.lineCap = "round"; g.lineJoin = "round"; }
+function drawShape(g, tool, a, b){
+  const w = lw(); strokeStyle(g, st.color, w);
+  if (tool === "line" || tool === "arrow"){
+    const ang = Math.atan2(b.y - a.y, b.x - a.x), hl = Math.max(18, w * 3.2), len = Math.hypot(b.x - a.x, b.y - a.y);
+    const ex = tool === "arrow" && len > hl ? b.x - Math.cos(ang) * hl * 0.6 : b.x, ey = tool === "arrow" && len > hl ? b.y - Math.sin(ang) * hl * 0.6 : b.y;
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(ex, ey); g.stroke();
+    if (tool === "arrow" && len > 2){
+      g.beginPath(); g.moveTo(b.x, b.y);
+      g.lineTo(b.x - Math.cos(ang - 0.45) * hl, b.y - Math.sin(ang - 0.45) * hl);
+      g.lineTo(b.x - Math.cos(ang + 0.45) * hl, b.y - Math.sin(ang + 0.45) * hl);
+      g.closePath(); g.fill();
+    }
+  } else if (tool === "rect"){
+    const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), rw = Math.abs(b.x - a.x), rh = Math.abs(b.y - a.y);
+    if (st.filled) g.fillRect(x, y, rw, rh); else { g.lineJoin = "miter"; g.strokeRect(x, y, rw, rh); }
+  } else if (tool === "ellipse"){
+    const rx = Math.abs(b.x - a.x) / 2, ry = Math.abs(b.y - a.y) / 2;
+    if (rx < 1 && ry < 1) return;
+    g.beginPath(); g.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.max(rx, .5), Math.max(ry, .5), 0, 0, Math.PI * 2);
+    if (st.filled) g.fill(); else g.stroke();
+  }
+}
+let drag = null;
+ov.addEventListener("pointerdown", e => {
+  if (drag || (e.pointerType === "mouse" && e.button !== 0)) return;
+  e.preventDefault();
+  const p = pt(e);
+  if (st.tool === "fill"){ begin(); flood(p.x, p.y, st.color); end(); return; }
+  if (st.tool === "text"){ addText(p); return; }
+  ov.setPointerCapture(e.pointerId);
+  drag = {id: e.pointerId, a: p, last: p};
+  begin();
+  if (st.tool === "pen" || st.tool === "eraser"){
+    const c = st.tool === "eraser" ? "#ffffff" : st.color, w = st.tool === "eraser" ? lw() * 2 + 6 : lw();
+    strokeStyle(ctx, c, w); ctx.beginPath(); ctx.arc(p.x, p.y, w / 2, 0, Math.PI * 2); ctx.fill();
+    drag.c = c; drag.w = w;
+  }
+});
+ov.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  if (st.tool === "pen" || st.tool === "eraser"){
+    strokeStyle(ctx, drag.c, drag.w);
+    ctx.beginPath(); ctx.moveTo(drag.last.x, drag.last.y);
+    for (const ev of (evs.length ? evs : [e])){ const p = pt(ev); ctx.lineTo(p.x, p.y); drag.last = p; }
+    ctx.stroke();
+  } else {
+    drag.last = pt(e);
+    octx.clearRect(0, 0, ov.width, ov.height);
+    drawShape(octx, st.tool, drag.a, drag.last);
+  }
+});
+function finish(e){
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!(st.tool === "pen" || st.tool === "eraser")){
+    octx.clearRect(0, 0, ov.width, ov.height);
+    if (e.type === "pointerup") drawShape(ctx, st.tool, drag.a, pt(e));
+  }
+  drag = null; end();
+}
+ov.addEventListener("pointerup", finish);
+ov.addEventListener("pointercancel", finish);
+
+/* Täyttö: värittää samanväriset vierekkäiset kohdat (pieni toleranssi reunojen pehmennykselle) */
+function flood(fx, fy, hex){
+  const W = cv.width, H = cv.height; let x = Math.floor(fx), y = Math.floor(fy);
+  if (x < 0 || y < 0 || x >= W || y >= H) return;
+  const img = ctx.getImageData(0, 0, W, H), d = new Uint32Array(img.data.buffer), seen = new Uint8Array(W * H);
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  const fc = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+  const t = d[y * W + x], tr = t & 255, tg = (t >>> 8) & 255, tb = (t >>> 16) & 255, TOL = 110;
+  if (t === fc) return;
+  const match = i => { if (seen[i]) return false; const c = d[i]; return Math.abs((c & 255) - tr) + Math.abs(((c >>> 8) & 255) - tg) + Math.abs(((c >>> 16) & 255) - tb) <= TOL; };
+  const stack = [x, y];
+  while (stack.length){
+    y = stack.pop(); x = stack.pop();
+    let i = y * W + x; if (!match(i)) continue;
+    let lx = x; while (lx > 0 && match(i - (x - lx) - 1)) lx--;
+    let rx = x; while (rx < W - 1 && match(i + (rx - x) + 1)) rx++;
+    for (let k = lx; k <= rx; k++){ const j = y * W + k; d[j] = fc; seen[j] = 1; }
+    for (const ny of [y - 1, y + 1]){
+      if (ny < 0 || ny >= H) continue;
+      let inRun = false;
+      for (let k = lx; k <= rx; k++){
+        const j = ny * W + k;
+        if (match(j)){ if (!inRun){ stack.push(k, ny); inRun = true; } } else inRun = false;
+      }
+    }
+  }
+  /* reunan pehmennetyt pikselit: kasvatetaan täyttöä yhdellä pikselillä */
+  const grow = [];
+  for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++){
+    const j = yy * W + xx; if (seen[j]) continue;
+    if ((xx > 0 && seen[j - 1]) || (xx < W - 1 && seen[j + 1]) || (yy > 0 && seen[j - W]) || (yy < H - 1 && seen[j + W])){
+      const c = d[j], lum = (c & 255) + ((c >>> 8) & 255) + ((c >>> 16) & 255), tl = tr + tg + tb;
+      if (Math.abs(lum - tl) < 500) grow.push(j);
+    }
+  }
+  for (const j of grow) d[j] = fc;
+  ctx.putImageData(img, 0, 0);
+}
+
+/* Teksti */
+let textSize = 1;
+async function addText(p){
+  const sizes = TEXT_SIZES.map((s, i) => `<button class="btn${i === textSize ? " on" : ""}" data-ts="${i}">${s[1]}</button>`).join(" ");
+  const pr = dialog("Kirjoita teksti", `<textarea id="txt" placeholder="Kirjoita tähän"></textarea>
+    <div class="row"><label>Koko</label><span id="tsBtns">${sizes}</span></div>
+    <p style="color:var(--muted);font-size:.9em;margin:.3em 0 0">Teksti tulee valitulla värillä. Voit kirjoittaa useita rivejä.</p>`,
+    [{t: "Peruuta", v: null}, {t: "Lisää teksti", v: "ok", cls: "primary"}]);
+  setTimeout(() => $("txt").focus(), 50);
+  document.querySelectorAll("#tsBtns .btn").forEach(b => b.onclick = () => { textSize = +b.dataset.ts; document.querySelectorAll("#tsBtns .btn").forEach(x => x.classList.toggle("on", x === b)); });
+  const r = await pr; const t = r === "ok" ? $("txt").value.replace(/\s+$/, "") : "";
+  if (!t) return;
+  const fs = TEXT_SIZES[textSize][0];
+  begin();
+  ctx.fillStyle = st.color; ctx.textBaseline = "top";
+  ctx.font = `600 ${fs}px system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif`;
+  t.split("\n").forEach((line, i) => ctx.fillText(line, p.x, p.y + i * fs * 1.2));
+  end();
+}
+
+/* ---------- Työkalut, värit ja paksuus ---------- */
+function refreshTools(){
+  document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === st.tool));
+  document.querySelectorAll("[data-w]").forEach(b => b.classList.toggle("on", +b.dataset.w === st.w));
+  let inPal = false;
+  document.querySelectorAll(".sw").forEach(b => { const on = b.dataset.c === st.color; b.classList.toggle("on", on); if (on) inPal = true; });
+  $("customBox").classList.toggle("on", !inPal);
+  if (!inPal) $("customColor").value = st.color;
+  $("bFilled").classList.toggle("on", st.filled);
+  $("bFilled").disabled = !(st.tool === "rect" || st.tool === "ellipse");
+  const name = (COLORS.find(c => c[0] === st.color) || [0, "Oma väri"])[1];
+  $("msg").textContent = TOOLS[st.tool] + " · " + name + (st.tool === "fill" || st.tool === "text" ? "" : " · paksuus " + (st.w + 1) + "/4") + " — " + HINTS[st.tool];
+}
+$("swatches").innerHTML = COLORS.map(c => `<button class="sw" data-c="${c[0]}" title="${c[1]}" style="background:${c[0]}"></button>`).join("");
+document.querySelectorAll(".sw").forEach(b => b.onclick = () => { st.color = b.dataset.c; saveSettings(); refreshTools(); });
+$("customColor").addEventListener("input", () => { st.color = $("customColor").value.toLowerCase(); saveSettings(); refreshTools(); });
+document.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => { st.tool = b.dataset.tool; saveSettings(); refreshTools(); });
+document.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { st.w = +b.dataset.w; saveSettings(); refreshTools(); });
+$("bFilled").onclick = () => { st.filled = !st.filled; saveSettings(); refreshTools(); };
+
+/* ---------- Tiedostot ---------- */
+function paperPic(k){ const p = PAPERS[k], s = 3.2 / Math.max(p[0], p[1]); return `<span class="pap" style="width:${p[0] * s}em;height:${p[1] * s}em"></span>`; }
+$("bNew").onclick = async () => {
+  const k = await dialog("Uusi piirros – valitse paperi", "<p>Ruudulla oleva piirros poistuu. Tallenna se ensin, jos haluat säilyttää sen. Uuden aloittamisen voi perua Kumoa-napilla.</p>" +
+    Object.keys(PAPERS).map(k => `<button class="choice" data-v="${k}">${paperPic(k)}<span><b>${PAPERS[k][2]}</b><span>${PAPERS[k][3]}</span></span></button>`).join(""),
+    [{t: "Peruuta", v: null}]);
+  if (!k) return;
+  const old = ctx.getImageData(0, 0, cv.width, cv.height);
+  blank(PAPERS[k][0], PAPERS[k][1]); st.fileName = "";
+  recordFull(old); toast("Uusi piirros");
+};
+$("bOpen").onclick = () => { $("fileIn").value = ""; $("fileIn").click(); };
+$("fileIn").onchange = () => {
+  const f = $("fileIn").files[0]; if (!f) return;
+  if (!/^image\/(png|jpeg|gif|webp)$/.test(f.type)){ toast("Tuetut kuvamuodot: PNG, JPEG, GIF ja WebP.", 4000); return; }
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    const max = 2000, k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+    const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+    const old = ctx.getImageData(0, 0, cv.width, cv.height);
+    blank(w, h); ctx.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(url);
+    st.fileName = f.name.replace(/\.[^.]+$/, "");
+    recordFull(old);
+    toast("Avattu: " + f.name + ". Voit piirtää kuvan päälle.", 3500);
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); toast("Kuvaa ei voitu avata.", 4000); };
+  im.src = url;
+};
+$("bSave").onclick = async () => {
+  const r = await dialog("Tallenna kuvaksi", `<p>Piirros tallennetaan kuvatiedostoksi (PNG) laitteen <b>Lataukset</b>-kansioon.</p>
+    <div class="row"><label for="fn">Tiedoston nimi</label><input type="text" id="fn" maxlength="60" value="${esc(st.fileName || "Oma piirros")}"></div>`,
+    [{t: "Peruuta", v: null}, {t: "Tallenna", v: "ok", cls: "primary"}], "fn");
+  if (r !== "ok") return;
+  const name = $("fn").value.trim().replace(/[\\/:*?"<>|]/g, "").replace(/\.png$/i, "") || "Oma piirros";
+  st.fileName = name; autosave();
+  cv.toBlob(b => { download(name + ".png", b); toast("Tallennettu: " + name + ".png (Lataukset-kansio)"); }, "image/png");
+};
+$("bPrint").onclick = () => {
+  const landscape = cv.width > cv.height;
+  $("print").innerHTML = `<style>@page{size:A4 ${landscape ? "landscape" : "portrait"};margin:10mm}</style><img alt="" src="${cv.toDataURL("image/png")}">`;
+  document.body.classList.add("printing");
+  setTimeout(() => window.print(), 80);
+};
+addEventListener("afterprint", () => { document.body.classList.remove("printing"); $("print").innerHTML = ""; });
+$("bWipe").onclick = async () => {
+  const ok = await dialog("Poistetaanko piirros?", "<p>Piirros poistetaan tämän laitteen selaimesta ja ruudulle tulee tyhjä paperi. Tiedostoiksi tallennetut kuvat säilyvät. Tätä <b>ei voi perua</b>.</p>",
+    [{t: "Peruuta", v: null}, {t: "Poista", v: "y", cls: "danger"}]);
+  if (!ok) return;
+  lsDel(STORE_KEY); undoStack.length = 0; redoStack.length = 0; updUndo();
+  blank(PAPERS.vaaka[0], PAPERS.vaaka[1]); st.fileName = "";
+  closePanel("setPanel"); toast("Piirros poistettu tästä laitteesta");
+};
+
+/* ---------- Näppäimet ---------- */
+document.addEventListener("keydown", e => {
+  const ctl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if ($("dlg").classList.contains("open")){ if (e.key === "Escape") closeDlg(null); return; }
+  if (ctl && k === "s"){ e.preventDefault(); $("bSave").click(); return; }
+  if (e.key === "Escape"){ const p = document.querySelector(".panel.open"); if (p) closePanel(p.id); return; }
+  const t = e.target.tagName; if (t === "TEXTAREA" || t === "INPUT") return;
+  if (ctl && k === "z" && !e.shiftKey){ e.preventDefault(); undo(); }
+  else if (ctl && (k === "y" || (k === "z" && e.shiftKey))){ e.preventDefault(); redo(); }
+});
+
+/* ---------- Paneelit ---------- */
+function togglePanel(id){ const p = $(id); if (p.classList.contains("open")) closePanel(id); else openPanel(id); }
+function openPanel(id){ document.querySelectorAll(".panel.open").forEach(p => { if (p.id !== "dlg") p.classList.remove("open"); }); $(id).classList.add("open"); }
+function closePanel(id){ $(id).classList.remove("open"); }
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closePanel(b.dataset.close));
+document.querySelectorAll(".panel").forEach(p => p.addEventListener("click", e => { if (e.target === p && p.id !== "dlg") closePanel(p.id); }));
+$("bHelp").onclick = () => togglePanel("helpPanel");
+$("bSet").onclick = () => togglePanel("setPanel");
+
+/* ---------- Kysymysikkuna ---------- */
+let dlgResolve = null;
+function dialog(title, body, buttons, focusId){
+  $("dlgTitle").textContent = title; $("dlgBody").innerHTML = body;
+  $("dlgBtns").innerHTML = buttons.map((b, i) => `<button class="btn ${b.cls || ""}" data-i="${i}">${esc(b.t)}</button>`).join("");
+  $("dlg").classList.add("open");
+  return new Promise(res => {
+    dlgResolve = res;
+    $("dlgBtns").querySelectorAll("button").forEach(btn => btn.onclick = () => closeDlg(buttons[+btn.dataset.i].v));
+    $("dlgBody").querySelectorAll(".choice").forEach(btn => btn.onclick = () => closeDlg(btn.dataset.v));
+    const fi = focusId && $(focusId);
+    if (fi){ setTimeout(() => { fi.focus(); fi.select(); }, 50); fi.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); closeDlg("ok"); } }); }
+  });
+}
+function closeDlg(v){ $("dlg").classList.remove("open"); const r = dlgResolve; dlgResolve = null; if (r) r(v); }
+
+/* ---------- Asetukset ---------- */
+function applySettings(){
+  document.documentElement.style.setProperty("--fs", settings.fs + "px");
+  document.querySelectorAll("#fsBtns .btn").forEach(b => b.classList.toggle("on", +b.dataset.fs === settings.fs));
+  setTimeout(() => { setTopH(); fit(); }, 0);
+}
+document.querySelectorAll("#fsBtns .btn").forEach(b => b.onclick = () => { settings.fs = +b.dataset.fs; lsSet(SET_KEY, JSON.stringify(settings)); applySettings(); });
+
+/* ---------- Käynnistys ---------- */
+document.querySelectorAll(".vtxt").forEach(e => e.textContent = "v" + VERSION);
+$("ver").textContent = "v" + VERSION;
+function setTopH(){ document.documentElement.style.setProperty("--toph", document.querySelector(".top").offsetHeight + "px"); }
+blank(PAPERS.vaaka[0], PAPERS.vaaka[1]);
+(function load(){
+  let d = null; try { d = JSON.parse(lsGet(STORE_KEY) || "null"); } catch(e){}
+  if (!d || typeof d.img !== "string" || !/^data:image\/(png|jpeg);base64,/.test(d.img)) return;
+  const im = new Image();
+  im.onload = () => { blank(im.naturalWidth, im.naturalHeight); ctx.drawImage(im, 0, 0); st.fileName = typeof d.name === "string" ? d.name : ""; toast("Edellinen piirros palautettu."); };
+  im.src = d.img;
+})();
+applySettings(); refreshTools(); updUndo();
+setTopH(); addEventListener("resize", () => { setTopH(); fit(); });
+if (window.ResizeObserver) new ResizeObserver(fit).observe(wrap);
+
+/* Tallenna heti, kun sivu siirtyy taustalle tai suljetaan (esim. tabletissa sovelluksen vaihto) */
+function flushSave(){
+  if (!saveT) return;
+  clearTimeout(saveT); saveT = null;
+  const st = window.setTimeout; window.setTimeout = f => { f(); return 0; };   // aja ajastettu tallennus heti
+  try { autosave(); } finally { window.setTimeout = st; }
+  saveT = null;
+}
+addEventListener("pagehide", flushSave);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSave(); });
+
+/* Asennettava sovellus (PWA): toimii, kun ohjelma avataan verkkosivulta */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+</script>
+</body>
+</html>

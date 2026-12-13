@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>OmaDia</title>
+<meta name="description" content="OmaDia (DiKi ry) on helppo esitysohjelma.">
+<meta name="theme-color" content="#1f5fa8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --fs:17px;
+  --bg:#f4f6f8; --panel:#ffffff; --line:#c9d1d9; --line2:#e3e8ed;
+  --ink:#1d2733; --muted:#5b6774; --accent:#1f5fa8; --accent-soft:#e3eefb;
+  --bad:#c62828; --head:#eef1f4;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;font-size:var(--fs);color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+[hidden]{display:none!important}
+
+/* Yläpalkki */
+.top{display:flex;align-items:center;gap:.5em;padding:.45em .7em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.2em;margin-right:auto;white-space:nowrap}
+.brand small{font-weight:400;font-size:.6em;color:var(--muted);margin-left:.35em}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:.45em;padding:.4em .75em;min-height:2.4em;display:inline-flex;align-items:center;gap:.35em;white-space:nowrap}
+.btn:hover{background:var(--accent-soft)}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.danger{color:var(--bad);border-color:#e3b4b4}
+.btn:disabled{opacity:.4;cursor:default}
+.btn .ico{font-size:1.05em;line-height:1}
+
+/* Työkalurivi */
+.tools{display:flex;align-items:center;gap:.35em;padding:.4em .7em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:0 .25em}
+.tools .btn{min-width:2.6em;justify-content:center;padding:.4em .6em}
+
+/* Työtila: dialista ja muokattava dia */
+.main{flex:1;display:flex;min-height:0}
+.side{width:12.5em;flex:none;overflow-y:auto;background:var(--head);border-right:1px solid var(--line);padding:.6em .5em}
+.thumb{display:flex;gap:.35em;align-items:flex-start;margin-bottom:.6em;cursor:pointer;border:0;background:none;padding:0;width:100%;text-align:left}
+.thumb .no{width:1.5em;flex:none;text-align:right;color:var(--muted);font-size:.85em;padding-top:.15em}
+.thumb .tv{flex:1;aspect-ratio:16/9;position:relative;overflow:hidden;border:2px solid var(--line);border-radius:.3em;background:#fff}
+.thumb.act .tv{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.thumb.act .no{color:var(--accent);font-weight:700}
+.thumb .tv .slide{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(var(--ts,.14));pointer-events:none}
+.stagewrap{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:1em;overflow:hidden}
+.stagebox{position:relative;flex:none;box-shadow:0 4px 18px rgba(0,0,0,.18);background:#fff}
+.stagebox .slide{position:absolute;left:0;top:0;transform-origin:0 0}
+.msg{padding:.25em .8em;min-height:1.7em;font-size:.88em;color:var(--muted);background:var(--panel);border-top:1px solid var(--line)}
+
+/* Dia (koko 1280 × 720) */
+.slide{width:1280px;height:720px;position:relative;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;background:var(--sbg);color:var(--stx)}
+.slide .bx{position:absolute;display:flex;flex-direction:column;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;line-height:1.25}
+.slide .t{color:var(--sti);font-weight:700}
+.slide .bar{position:absolute;background:var(--sac);border-radius:3px}
+.slide ul{margin:0;padding-left:1.15em}
+.slide li{margin:0 0 .35em}
+.slide li::marker{color:var(--sac)}
+.slide .im{align-items:center;justify-content:center}
+.slide .im img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.slide.ed .bx{cursor:text}
+.slide.ed .bx:hover{outline:3px dashed var(--sac);outline-offset:4px}
+.slide.ed .bx.empty{outline:3px dashed rgba(128,128,128,.45);outline-offset:4px}
+.slide.ed .bx.empty::before{content:attr(data-ph);opacity:.45;font-weight:400}
+.slide.ed .im{cursor:pointer}
+.slide.ed .im.empty{font-size:34px;color:var(--stx)}
+.slide textarea.edit{position:absolute;border:0;outline:4px solid var(--sac);outline-offset:4px;background:transparent;color:var(--stx);resize:none;padding:0;margin:0;line-height:1.25;font-family:inherit;overflow:auto;caret-color:var(--sac)}
+.slide textarea.edit.t{color:var(--sti);font-weight:700}
+
+/* Teemat */
+.th-valkoinen{--sbg:#ffffff;--stx:#1d2733;--sti:#1f3b5c;--sac:#1f5fa8}
+.th-sininen{--sbg:#1f4e8c;--stx:#f2f6fb;--sti:#ffffff;--sac:#ffd166}
+.th-tumma{--sbg:#1e2329;--stx:#eceff1;--sti:#ffd479;--sac:#ffd479}
+.th-lammin{--sbg:#fbf3e4;--stx:#3b2a1a;--sti:#8a3b12;--sac:#d1661c}
+.th-vihrea{--sbg:#e9f3ee;--stx:#1d2f27;--sti:#1f5c45;--sac:#2e8540}
+
+/* Paneelit (ohje, asetukset, kysymykset) */
+.panel{position:fixed;inset:var(--toph,0px) 0 0 0;background:rgba(20,30,40,.35);display:none;z-index:20;align-items:flex-start;justify-content:center;padding:1em .6em;overflow:auto}
+.panel.open{display:flex}
+.card{background:#fff;border-radius:.7em;box-shadow:0 8px 30px rgba(0,0,0,.25);width:min(100%,52em);padding:1em 1.2em 1.2em;position:relative}
+.card h2{margin:.1em 0 .6em;font-size:1.3em}
+.card h3{margin:1.2em 0 .3em;font-size:1.05em}
+.card p,.card li{line-height:1.5}
+.card .close{position:absolute;top:.6em;right:.6em}
+.row{display:flex;gap:.6em;align-items:center;flex-wrap:wrap;margin:.5em 0}
+.row label{min-width:9em}
+.row input[type=text]{padding:.45em .5em;border:1px solid var(--line);border-radius:.4em;min-width:12em;flex:1}
+.choice{display:flex;gap:.8em;align-items:center;width:100%;text-align:left;margin:.4em 0;padding:.6em 1em;border:1px solid var(--line);border-radius:.5em;background:#fff}
+.choice:hover{background:var(--accent-soft)}
+.choice.on{border:2px solid var(--accent)}
+.choice b{display:block}
+.choice span{color:var(--muted);font-size:.9em}
+.choice .pic{flex:none;width:5.2em;aspect-ratio:16/9;border:1px solid var(--line);border-radius:.25em;position:relative;background:#fff;overflow:hidden}
+.pic i{position:absolute;background:#9fb3c8;border-radius:2px}
+.pic i.t{background:#1f5fa8}
+.pic i.m{background:#cfe0f2;border:1px dashed #6d8fb5}
+kbd{background:var(--head);border:1px solid var(--line);border-radius:.3em;padding:0 .3em;font-size:.9em}
+#dlg{inset:0;z-index:30}
+
+/* Esitystila */
+#show{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;touch-action:manipulation}
+#show .showbox{position:relative;flex:none;overflow:hidden}
+#show .showbox .slide{position:absolute;left:0;top:0;transform-origin:0 0}
+#show .end{color:#ccc;font-size:1.3em;text-align:center;padding:1em}
+#show .cnt{position:fixed;right:1em;bottom:.8em;color:#fff;background:rgba(0,0,0,.55);padding:.2em .6em;border-radius:.4em;font-size:.95em;opacity:0;transition:opacity .3s}
+#show .cnt.show{opacity:1}
+#show .showx{position:fixed;top:.6em;right:.6em;background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.3);opacity:.6}
+#show .showx:hover{opacity:1;background:rgba(255,255,255,.3)}
+
+/* Ilmoitus */
+.toast{position:fixed;left:50%;bottom:4.5em;transform:translateX(-50%);background:#22303d;color:#fff;padding:.6em 1.1em;border-radius:.5em;z-index:70;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
+.toast.show{opacity:1}
+
+/* Tulostus: diat, yksi sivua kohden */
+#print{display:none}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  html,body{height:auto;overflow:visible;display:block;background:#fff}
+  body.printing > *:not(#print){display:none!important}
+  body.printing #print{display:block}
+  .pslide{width:281mm;height:158mm;position:relative;overflow:hidden;border:1px solid #bbb;break-after:page;page-break-after:always}
+  .pslide:last-child{break-after:auto;page-break-after:auto}
+  .pslide .slide{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(.8297)}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media (max-width:700px){
+  .main{flex-direction:column}
+  .side{order:2;width:auto;height:7em;display:flex;overflow-x:auto;overflow-y:hidden;border-right:0;border-top:1px solid var(--line);padding:.5em}
+  .thumb{flex:none;width:9.5em;margin:0 .5em 0 0}
+}
+@media (max-width:440px){ .btn .lbl{display:none} .brand{font-size:1.05em} }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">OmaDia<small id="ver"></small></div>
+  <button class="btn" id="bNew"><span class="ico">📄</span><span class="lbl">Uusi</span></button>
+  <button class="btn" id="bOpen"><span class="ico">📂</span><span class="lbl">Avaa</span></button>
+  <button class="btn" id="bSave" title="Tallenna tiedostoon (Ctrl+S)"><span class="ico">💾</span><span class="lbl">Tallenna</span></button>
+  <button class="btn primary" id="bShow" title="Näytä esitys koko näytöllä"><span class="ico">▶</span><span class="lbl">Esitä</span></button>
+  <button class="btn" id="bPrint"><span class="ico">🖨️</span><span class="lbl">Tulosta</span></button>
+  <button class="btn" id="bHelp"><span class="ico">❓</span><span class="lbl">Ohjeet</span></button>
+  <button class="btn" id="bSet"><span class="ico">⚙️</span><span class="lbl">Asetukset</span></button>
+</div>
+
+<div class="tools">
+  <button class="btn" id="bUndo" title="Kumoa (Ctrl+Z)">↶ <span class="lbl">Kumoa</span></button>
+  <button class="btn" id="bRedo" title="Tee uudelleen (Ctrl+Y)">↷ <span class="lbl">Uudelleen</span></button>
+  <span class="sep"></span>
+  <button class="btn" id="bAdd" title="Lisää uusi dia nykyisen perään">➕ <span class="lbl">Uusi dia</span></button>
+  <button class="btn" id="bDup" title="Tee diasta kopio">⧉ <span class="lbl">Monista</span></button>
+  <button class="btn" id="bDel" title="Poista dia">🗑 <span class="lbl">Poista</span></button>
+  <button class="btn" id="bUp" title="Siirrä dia ylemmäs">⬆</button>
+  <button class="btn" id="bDown" title="Siirrä dia alemmas">⬇</button>
+  <span class="sep"></span>
+  <button class="btn" id="bLayout" title="Vaihda dian asettelu">▦ <span class="lbl">Asettelu</span></button>
+  <button class="btn" id="bImg" title="Lisää tai vaihda kuva">🖼 <span class="lbl">Kuva</span></button>
+  <button class="btn" id="bBul" title="Luettelomerkit päälle tai pois">• <span class="lbl">Luettelo</span></button>
+  <button class="btn" id="bSmall" title="Pienennä dian tekstiä">A−</button>
+  <button class="btn" id="bBig" title="Suurenna dian tekstiä">A+</button>
+  <span class="sep"></span>
+  <button class="btn" id="bTheme" title="Valitse esityksen värit">🎨 <span class="lbl">Teema</span></button>
+</div>
+
+<div class="main">
+  <div class="side" id="side"></div>
+  <div class="stagewrap" id="stageWrap"><div class="stagebox" id="stageBox"></div></div>
+</div>
+<div class="msg" id="msg"></div>
+
+<!-- Ohjeet -->
+<div class="panel" id="helpPanel"><div class="card">
+  <button class="btn close" data-close="helpPanel">✕ Sulje</button>
+  <h2>Ohjeet – OmaDia <span class="vtxt"></span></h2>
+  <p><b>OmaDia</b> on yksinkertainen esitysohjelma. Sillä tehdään diaesitys esimerkiksi kerhon tapaamiseen, sukujuhlaan tai omien valokuvien näyttämiseen. Ohjelma ei tarvitse asennusta eikä verkkoyhteyttä. Käynnistät sen avaamalla tiedoston OmaDia.html. Jos sait ohjelman zip-pakettina, pura paketti ensin kansioksi.</p>
+
+  <h3>Tabletti ja puhelin</h3>
+  <ul>
+    <li>Jos ohjelma on julkaistu verkkosivulla, voit asentaa sen laitteeseen. Avaa sivu Chromessa, napauta oikean yläkulman valikkoa <b>⋮</b> ja valitse <b>Asenna sovellus</b> tai <b>Lisää aloitusnäytölle</b>.</li>
+    <li>Asennuksen jälkeen OmaDia avautuu aloitusnäytön kuvakkeesta ja toimii myös ilman verkkoyhteyttä.</li>
+  </ul>
+
+  <h3>Näkymä</h3>
+  <ul>
+    <li>Vasemmalla (kapealla näytöllä alhaalla) on <b>dialista</b>. Napauta diaa, niin se tulee muokattavaksi.</li>
+    <li>Keskellä on valittu dia suurena. Katkoviivalla merkityt alueet ovat tyhjiä kohtia, joihin voi kirjoittaa tai lisätä kuvan.</li>
+  </ul>
+
+  <h3>Tekstin kirjoittaminen</h3>
+  <ul>
+    <li>Napauta otsikkoa tai tekstialuetta ja kirjoita. Kirjoitusalueen ympärillä näkyy paksu reunus.</li>
+    <li>Kun olet valmis, napauta dian ulkopuolelle. Otsikossa voit painaa myös <kbd>Enter</kbd>. <kbd>Esc</kbd> peruu kirjoituksen.</li>
+    <li>Tekstialueella jokainen rivi on oma luettelon kohtansa. Paina <kbd>Enter</kbd>, niin aloitat uuden kohdan.</li>
+    <li><b>• Luettelo</b> ottaa luettelomerkit pois tai takaisin. Ilman merkkejä teksti näkyy tavallisina riveinä.</li>
+    <li><b>A−</b> ja <b>A+</b> pienentävät ja suurentavat dian tekstiä viidellä portaalla. Otsikon koko pysyy samana.</li>
+  </ul>
+
+  <h3>Diat</h3>
+  <ul>
+    <li><b>➕ Uusi dia</b> lisää dian valitun dian perään. Valitse ensin asettelu: otsikkodia, otsikko ja teksti, otsikko ja kuva tai teksti ja kuva.</li>
+    <li><b>▦ Asettelu</b> vaihtaa valitun dian asettelun. Kirjoitettu teksti ja kuva säilyvät.</li>
+    <li><b>⧉ Monista</b> tekee diasta kopion, <b>🗑 Poista</b> poistaa dian. <b>⬆</b> ja <b>⬇</b> siirtävät diaa listassa.</li>
+    <li>Tietokoneella voit vaihtaa diaa myös nuolinäppäimillä <kbd>↑</kbd> ja <kbd>↓</kbd>.</li>
+    <li><b>↶ Kumoa</b> peruu edellisen muutoksen ja <b>↷ Uudelleen</b> palauttaa sen. Myös poistetun dian saa takaisin Kumoa-napilla.</li>
+  </ul>
+
+  <h3>Kuvat</h3>
+  <ul>
+    <li><b>🖼 Kuva</b> lisää valittuun diaan kuvan laitteelta. Jos dian asettelussa ei ole kuvalle paikkaa, ohjelma vaihtaa asettelun itse.</li>
+    <li>Voit myös napauttaa dian kuva-aluetta tai vetää kuvatiedoston diaan.</li>
+    <li>Napauta lisättyä kuvaa, niin voit vaihtaa tai poistaa sen.</li>
+    <li>Suuret valokuvat pienennetään automaattisesti, jotta esitys pysyy kevyenä.</li>
+  </ul>
+
+  <h3>Teema</h3>
+  <p><b>🎨 Teema</b> vaihtaa koko esityksen värit. Vaihtoehtoja on viisi: Valkoinen, Sininen, Tumma, Lämmin ja Vihreä.</p>
+
+  <h3>Esittäminen</h3>
+  <ul>
+    <li><b>▶ Esitä</b> näyttää esityksen koko näytöllä ensimmäisestä diasta alkaen.</li>
+    <li>Seuraava dia: napauta näytön oikeaa puolta tai paina <kbd>→</kbd>, välilyöntiä tai <kbd>Enter</kbd>. Edellinen dia: napauta vasenta reunaa tai paina <kbd>←</kbd>.</li>
+    <li>Esitys loppuu <kbd>Esc</kbd>-näppäimellä tai oikean yläkulman <b>✕</b>-napilla. Viimeisen dian jälkeen näkyy musta ruutu, josta seuraava napautus palaa muokkaukseen.</li>
+  </ul>
+
+  <h3>Tallentaminen ja tulostus</h3>
+  <ul>
+    <li>Ohjelma tallentaa työn automaattisesti <b>tämän laitteen selaimeen</b>. Kun avaat ohjelman uudelleen samalla laitteella ja selaimella, esitys on tallella.</li>
+    <li><b>💾 Tallenna</b> tallentaa esityksen tiedostoksi laitteen <b>Lataukset</b>-kansioon (tiedostopääte .json). Kuvat tallentuvat samaan tiedostoon. Tabletissa Lataukset-kansio löytyy Tiedostot-sovelluksesta. Tiedoston avulla esityksen voi siirtää toiselle laitteelle.</li>
+    <li><b>📂 Avaa</b> avaa tallennetun esityksen. Se korvaa ruudulla olevan esityksen.</li>
+    <li><b>📄 Uusi</b> aloittaa tyhjän esityksen. Tallenna nykyinen esitys ensin tiedostoon, jos haluat säilyttää sen.</li>
+    <li><b>🖨️ Tulosta</b> tulostaa jokaisen dian omalle vaakasivulleen. Tulostusikkunassa voit valita tulostimen sijaan <b>Tallenna PDF-muodossa</b>, jolloin esityksen voi lähettää muille.</li>
+  </ul>
+
+  <h3>Asetukset</h3>
+  <p><b>⚙️ Asetukset</b> -napista voit muuttaa ohjelman painikkeiden tekstin kokoa ja poistaa kaikki tiedot tästä laitteesta. Ohjeet ja Asetukset suljetaan samasta napista, jolla ne avattiin, tai <b>✕ Sulje</b>-napista.</p>
+
+  <h3>Tuki</h3>
+  <p>Ohjelma: OmaDia <span class="vtxt"></span>, DiKi ry, <a href="https://dikiry.fi" target="_blank" rel="noopener">dikiry.fi</a>. Kerro ongelmatilanteissa myös versionumero, joka näkyy ohjelman nimen vieressä.<br>Tuki: <a href="mailto:tuki.diki2026@gmail.com"><b>tuki.diki2026@gmail.com</b></a></p>
+</div></div>
+
+<!-- Asetukset -->
+<div class="panel" id="setPanel"><div class="card">
+  <button class="btn close" data-close="setPanel">✕ Sulje</button>
+  <h2>Asetukset</h2>
+  <div class="row"><label>Tekstin koko</label>
+    <span id="fsBtns">
+      <button class="btn" data-fs="15">Pieni</button>
+      <button class="btn" data-fs="17">Normaali</button>
+      <button class="btn" data-fs="20">Suuri</button>
+      <button class="btn" data-fs="23">Erittäin suuri</button>
+    </span>
+  </div>
+  <div class="row"><label>Tiedot</label>
+    <button class="btn danger" id="bWipe">Poista kaikki tiedot tästä laitteesta</button>
+  </div>
+  <p style="color:var(--muted);font-size:.9em">OmaDia <span class="vtxt"></span> · DiKi ry</p>
+</div></div>
+
+<!-- Yleinen kysymysikkuna -->
+<div class="panel" id="dlg"><div class="card" style="width:min(100%,34em)">
+  <h2 id="dlgTitle"></h2>
+  <div id="dlgBody"></div>
+  <div class="row" id="dlgBtns" style="justify-content:flex-end;margin-top:1em"></div>
+</div></div>
+
+<div id="show" hidden><div class="showbox" id="showBox"></div><div class="cnt" id="showCnt"></div><button class="btn showx" id="showX">✕ Lopeta</button></div>
+<div id="print"></div>
+<input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+<input type="file" id="imgIn" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none">
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const VERSION = "1.1";   // päivitä versio tähän ja tiedostoon sw.js
+const STORE_KEY = "OmaDia.doc";
+const SET_KEY = "OmaDia.settings";
+const W = 1280, H = 720;
+const SZ = [26, 30, 36, 42, 50];               // tekstin koko portaittain
+const LAYOUTS = {
+  title:     {name: "Otsikkodia",       desc: "Iso otsikko ja alaotsikko. Sopii esityksen alkuun.", title: [80, 150, 1120, 240], body: [80, 440, 1120, 220]},
+  text:      {name: "Otsikko ja teksti", desc: "Otsikko ja luettelo tai tekstiä.",                     title: [70, 40, 1140, 130], body: [90, 205, 1100, 475]},
+  image:     {name: "Otsikko ja kuva",   desc: "Otsikko ja yksi suuri kuva.",                         title: [70, 40, 1140, 130], img: [90, 205, 1100, 475]},
+  textimage: {name: "Teksti ja kuva",    desc: "Otsikko, teksti vasemmalla ja kuva oikealla.",        title: [70, 40, 1140, 130], body: [70, 205, 560, 475], img: [660, 205, 550, 475]}
+};
+const THEMES = {
+  valkoinen: "Valkoinen", sininen: "Sininen", tumma: "Tumma", lammin: "Lämmin", vihrea: "Vihreä"
+};
+const PH = {title: "Napsauta ja kirjoita otsikko", body: "Napsauta ja kirjoita tekstiä", sub: "Napsauta ja kirjoita alaotsikko", img: "🖼 Napsauta tästä ja lisää kuva"};
+
+/* ---------- Apufunktiot ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(t, ms){ const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), ms || 2600); }
+function msg(t){ $("msg").textContent = t || ""; }
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); return true; } catch(e){ return false; } }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+function download(name, blob){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ---------- Esitys ---------- */
+let doc, cur = 0, images = {};       // kuvat erillään, jotta kumoaminen pysyy kevyenä
+function newSlide(layout){ return {layout: layout || "text", title: "", body: "", img: null, size: 3, bullets: true}; }
+function newDoc(){ return {theme: "valkoinen", slides: [newSlide("title")], fileName: ""}; }
+const S = () => doc.slides[cur];
+
+const IMG_RE = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$/;
+function fixDoc(d){
+  const out = {theme: THEMES[d.theme] ? d.theme : "valkoinen", slides: [], fileName: typeof d.fileName === "string" ? d.fileName.slice(0, 60) : ""};
+  const imgs = (d.images && typeof d.images === "object") ? d.images : {};
+  for (const s of (Array.isArray(d.slides) ? d.slides : [])){
+    if (!s || typeof s !== "object") continue;
+    const n = newSlide(LAYOUTS[s.layout] ? s.layout : "text");
+    n.title = typeof s.title === "string" ? s.title.slice(0, 500) : "";
+    n.body = typeof s.body === "string" ? s.body.slice(0, 5000) : "";
+    n.size = Math.max(1, Math.min(5, parseInt(s.size, 10) || 3));
+    n.bullets = s.bullets !== false;
+    if (typeof s.img === "string" && typeof imgs[s.img] === "string" && IMG_RE.test(imgs[s.img])){ n.img = s.img; images[s.img] = imgs[s.img]; }
+    out.slides.push(n);
+    if (out.slides.length >= 200) break;
+  }
+  if (!out.slides.length) out.slides.push(newSlide("title"));
+  out.active = Math.max(0, Math.min(out.slides.length - 1, parseInt(d.active, 10) || 0));
+  return out;
+}
+function usedImages(){ const o = {}; for (const s of doc.slides) if (s.img && images[s.img]) o[s.img] = images[s.img]; return o; }
+function serialize(){ return {app: "OmaDia", version: VERSION, theme: doc.theme, slides: doc.slides, images: usedImages(), fileName: doc.fileName, active: cur}; }
+
+/* ---------- Automaattinen tallennus ---------- */
+let saveT = null, warned = false;
+function autosave(){
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    if (!lsSet(STORE_KEY, JSON.stringify(serialize())) && !warned){
+      warned = true;
+      toast("Esitys on liian suuri selaimen muistiin. Tallenna se tiedostoon 💾-napilla.", 6000);
+    }
+  }, 500);
+}
+
+/* Tallenna heti, kun sivu siirtyy taustalle tai suljetaan (esim. tabletissa sovelluksen vaihto) */
+function flushSave(){ if (typeof editing !== "undefined" && editing) stopEdit(true); if (saveT){ clearTimeout(saveT); saveT = null; lsSet(STORE_KEY, JSON.stringify(serialize())); } }
+addEventListener("pagehide", flushSave);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSave(); });
+
+/* ---------- Kumoa / uudelleen ---------- */
+const undoStack = [], redoStack = [];
+const snap = () => JSON.stringify({theme: doc.theme, slides: doc.slides, cur});
+function pushUndo(){ undoStack.push(snap()); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; updUndo(); }
+function restoreSnap(s){ const d = JSON.parse(s); doc.theme = d.theme; doc.slides = d.slides; cur = Math.min(d.cur, doc.slides.length - 1); }
+function undo(){ stopEdit(true); if (!undoStack.length) return; redoStack.push(snap()); restoreSnap(undoStack.pop()); changed(); toast("Kumottu"); }
+function redo(){ stopEdit(true); if (!redoStack.length) return; undoStack.push(snap()); restoreSnap(redoStack.pop()); changed(); toast("Tehty uudelleen"); }
+function updUndo(){ $("bUndo").disabled = !undoStack.length; $("bRedo").disabled = !redoStack.length; }
+$("bUndo").onclick = undo; $("bRedo").onclick = redo;
+
+/* ---------- Dian piirtäminen ---------- */
+function slideHTML(s, ed, theme){
+  const L = LAYOUTS[s.layout] || LAYOUTS.text, tl = s.layout === "title", fz = SZ[(s.size || 3) - 1];
+  let h = tl ? `<div class="bar" style="left:560px;top:410px;width:160px;height:7px"></div>`
+             : `<div class="bar" style="left:70px;top:176px;width:140px;height:7px"></div>`;
+  for (const f of ["title", "body", "img"]){
+    const r = L[f]; if (!r) continue;
+    const pos = `left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px;`;
+    if (f === "img"){
+      const src = s.img && images[s.img];
+      if (src) h += `<div class="bx im" data-f="img" style="${pos}"><img src="${src}" alt=""></div>`;
+      else if (ed) h += `<div class="bx im empty" data-f="img" data-ph="${PH.img}" style="${pos}"></div>`;
+      continue;
+    }
+    const txt = s[f] || "", isT = f === "title", has = txt.trim() !== "";
+    if (!has && !ed) continue;
+    let st = pos + `font-size:${isT ? (tl ? 84 : 56) : fz}px;`;
+    if (tl) st += "text-align:center;";
+    if (isT) st += `justify-content:${tl ? "flex-end" : "center"};`;
+    let inner = "";
+    if (has){
+      if (!isT && !tl && s.bullets !== false){
+        inner = "<ul>" + txt.split("\n").filter(x => x.trim()).map(x => `<li>${esc(x)}</li>`).join("") + "</ul>";
+      } else inner = `<div>${esc(txt.replace(/\n+$/, ""))}</div>`;
+    }
+    const ph = isT ? PH.title : (tl ? PH.sub : PH.body);
+    h += `<div class="bx ${isT ? "t" : "b"}${has ? "" : " empty"}" data-f="${f}" data-ph="${ph}" style="${st}">${inner}</div>`;
+  }
+  return `<div class="slide th-${theme || doc.theme}${ed ? " ed" : ""}">${h}</div>`;
+}
+
+const side = $("side"), stageBox = $("stageBox"), stageWrap = $("stageWrap");
+function renderSide(){
+  side.innerHTML = doc.slides.map((s, i) =>
+    `<button class="thumb${i === cur ? " act" : ""}" data-i="${i}" title="Dia ${i + 1}"><span class="no">${i + 1}</span><span class="tv">${slideHTML(s, false)}</span></button>`).join("");
+  fitThumbs();
+  const a = side.querySelector(".thumb.act"); if (a) a.scrollIntoView({block: "nearest", inline: "nearest"});
+}
+side.addEventListener("click", e => { const b = e.target.closest(".thumb"); if (b){ stopEdit(true); go(+b.dataset.i); } });
+function fitThumbs(){ const tv = side.querySelector(".tv"); if (tv) side.style.setProperty("--ts", tv.clientWidth / W); }
+function renderStage(){
+  stageBox.innerHTML = slideHTML(S(), true);
+  fitStage();
+}
+function fitStage(){
+  const pad = 32, w = stageWrap.clientWidth - pad, h = stageWrap.clientHeight - pad;
+  const sc = Math.max(0.1, Math.min(w / W, h / H));
+  stageBox.style.width = (W * sc) + "px"; stageBox.style.height = (H * sc) + "px";
+  const sl = stageBox.querySelector(".slide"); if (sl) sl.style.transform = `scale(${sc})`;
+}
+function updTools(){
+  const s = S(), hasBody = !!LAYOUTS[s.layout].body && s.layout !== "title";
+  $("bDel").disabled = doc.slides.length < 2;
+  $("bUp").disabled = cur === 0;
+  $("bDown").disabled = cur === doc.slides.length - 1;
+  $("bBul").disabled = !hasBody;
+  $("bBul").classList.toggle("on", hasBody && s.bullets !== false);
+  const hasText = !!LAYOUTS[s.layout].body;
+  $("bSmall").disabled = !hasText || s.size <= 1;
+  $("bBig").disabled = !hasText || s.size >= 5;
+  msg(`Dia ${cur + 1} / ${doc.slides.length} · ${LAYOUTS[s.layout].name} · Teema: ${THEMES[doc.theme]}`);
+}
+function changed(){ renderSide(); renderStage(); updTools(); updUndo(); autosave(); }
+function go(i){ cur = Math.max(0, Math.min(doc.slides.length - 1, i)); changed(); }
+
+/* ---------- Tekstin muokkaus suoraan diassa ---------- */
+let editing = null;
+function startEdit(f){
+  stopEdit(true);
+  const sl = stageBox.querySelector(".slide"), bx = sl && sl.querySelector(`.bx[data-f="${f}"]`);
+  if (!bx) return;
+  const ta = document.createElement("textarea");
+  ta.className = "edit " + (f === "title" ? "t" : "b");
+  ta.style.cssText = bx.style.cssText;
+  ta.value = S()[f] || "";
+  ta.spellcheck = true; ta.lang = "fi";
+  ta.placeholder = bx.dataset.ph || "";
+  bx.style.visibility = "hidden";
+  sl.appendChild(ta);
+  editing = {f, ta, orig: ta.value};
+  ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  msg(f === "title" ? "Kirjoita otsikko. Valmis: Enter tai napauta dian ulkopuolelle. Esc peruu."
+                    : "Kirjoita tekstiä. Jokainen rivi on oma kohtansa. Valmis: napauta dian ulkopuolelle. Esc peruu.");
+  ta.addEventListener("blur", () => stopEdit(true));
+  ta.addEventListener("keydown", e => {
+    if (e.key === "Escape"){ e.preventDefault(); stopEdit(false); }
+    else if (e.key === "Enter" && f === "title"){ e.preventDefault(); stopEdit(true); }
+  });
+}
+function stopEdit(commit){
+  if (!editing) return;
+  const e = editing; editing = null;
+  const v = e.ta.value.replace(/\r/g, "");
+  if (commit && v !== e.orig){ pushUndo(); S()[e.f] = v; updThumb(cur); autosave(); }
+  renderStage(); updTools(); updUndo();
+}
+function updThumb(i){ const tv = side.querySelector(`.thumb[data-i="${i}"] .tv`); if (tv) tv.innerHTML = slideHTML(doc.slides[i], false); }
+stageBox.addEventListener("pointerup", e => {
+  if (e.button > 0) return;
+  const bx = e.target.closest(".bx[data-f]"); if (!bx || editing) return;
+  if (bx.dataset.f === "img") imageAction(); else startEdit(bx.dataset.f);
+});
+
+/* ---------- Diat: lisää, monista, poista, siirrä ---------- */
+function layoutPic(k){
+  const L = LAYOUTS[k], p = r => `left:${r[0] / 12.8}%;top:${r[1] / 7.2}%;width:${r[2] / 12.8}%;height:${r[3] / 7.2}%`;
+  let h = `<i class="t" style="${p(k === "title" ? [240, 260, 800, 110] : [70, 70, 700, 80])}"></i>`;
+  if (L.body) h += `<i style="${p(k === "title" ? [340, 460, 600, 60] : L.body)}"></i>`;
+  if (L.img) h += `<i class="m" style="${p(L.img)}"></i>`;
+  return `<span class="pic">${h}</span>`;
+}
+function layoutChoices(sel){
+  return Object.keys(LAYOUTS).map(k => `<button class="choice${k === sel ? " on" : ""}" data-v="${k}">${layoutPic(k)}<span><b>${LAYOUTS[k].name}</b><span>${LAYOUTS[k].desc}</span></span></button>`).join("");
+}
+$("bAdd").onclick = async () => {
+  stopEdit(true);
+  const k = await dialog("Uusi dia – valitse asettelu", layoutChoices(""), [{t: "Peruuta", v: null}]);
+  if (!k) return;
+  pushUndo();
+  const n = newSlide(k); n.size = S().size; n.bullets = S().bullets;
+  doc.slides.splice(cur + 1, 0, n); go(cur + 1);
+  toast("Uusi dia lisätty");
+};
+$("bLayout").onclick = async () => {
+  stopEdit(true);
+  const k = await dialog("Vaihda asettelu", layoutChoices(S().layout), [{t: "Peruuta", v: null}]);
+  if (!k || k === S().layout) return;
+  pushUndo(); S().layout = k; changed();
+};
+$("bDup").onclick = () => { stopEdit(true); pushUndo(); doc.slides.splice(cur + 1, 0, JSON.parse(JSON.stringify(S()))); go(cur + 1); toast("Dia monistettu"); };
+$("bDel").onclick = () => {
+  stopEdit(true); if (doc.slides.length < 2) return;
+  pushUndo(); doc.slides.splice(cur, 1); go(Math.min(cur, doc.slides.length - 1));
+  toast("Dia poistettu. Kumoa palauttaa sen.");
+};
+function move(d){
+  stopEdit(true); const j = cur + d; if (j < 0 || j >= doc.slides.length) return;
+  pushUndo(); const t = doc.slides[cur]; doc.slides[cur] = doc.slides[j]; doc.slides[j] = t; go(j);
+}
+$("bUp").onclick = () => move(-1); $("bDown").onclick = () => move(1);
+$("bBul").onclick = () => { stopEdit(true); pushUndo(); S().bullets = S().bullets === false; changed(); };
+function resize(d){ stopEdit(true); const n = Math.max(1, Math.min(5, S().size + d)); if (n === S().size) return; pushUndo(); S().size = n; changed(); toast("Tekstin koko " + n + "/5", 1400); }
+$("bSmall").onclick = () => resize(-1); $("bBig").onclick = () => resize(1);
+$("bTheme").onclick = async () => {
+  stopEdit(true);
+  const html = Object.keys(THEMES).map(k => `<button class="choice${k === doc.theme ? " on" : ""}" data-v="${k}"><span class="pic th-${k}" style="background:var(--sbg)"><i class="t" style="left:10%;top:20%;width:60%;height:16%;background:var(--sti)"></i><i style="left:10%;top:48%;width:75%;height:8%;background:var(--stx);opacity:.7"></i><i style="left:10%;top:64%;width:60%;height:8%;background:var(--stx);opacity:.7"></i><i style="left:10%;top:39%;width:14%;height:4%;background:var(--sac)"></i></span><b>${THEMES[k]}</b></button>`).join("");
+  const k = await dialog("Valitse teema", "<p>Teema vaihtaa koko esityksen värit.</p>" + html, [{t: "Peruuta", v: null}]);
+  if (!k || k === doc.theme) return;
+  pushUndo(); doc.theme = k; changed();
+};
+
+/* ---------- Kuvat ---------- */
+function readImage(f){
+  if (!f || !/^image\/(png|jpeg|gif|webp)$/.test(f.type)){ toast("Tuetut kuvamuodot: JPEG, PNG, GIF ja WebP."); return; }
+  const rd = new FileReader();
+  rd.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const max = 1600, k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      let url = rd.result;
+      if (k < 1 || f.size > 600000){
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+        const g = cv.getContext("2d");
+        if (f.type === "image/png" && f.size < 1500000){ g.drawImage(im, 0, 0, cv.width, cv.height); url = cv.toDataURL("image/png"); }
+        else { g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); url = cv.toDataURL("image/jpeg", 0.85); }
+      }
+      const id = "k" + uid(); images[id] = url;
+      pushUndo();
+      const s = S(); s.img = id;
+      if (!LAYOUTS[s.layout].img) s.layout = s.body.trim() ? "textimage" : "image";
+      changed(); toast("Kuva lisätty");
+    };
+    im.onerror = () => toast("Kuvaa ei voitu avata.");
+    im.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+}
+function pickImage(){ $("imgIn").value = ""; $("imgIn").click(); }
+$("imgIn").onchange = () => readImage($("imgIn").files[0]);
+$("bImg").onclick = () => { stopEdit(true); pickImage(); };
+async function imageAction(){
+  if (!S().img || !images[S().img]){ pickImage(); return; }
+  const r = await dialog("Kuva", "<p>Mitä tehdään kuvalle?</p>", [{t: "Peruuta", v: null}, {t: "🗑 Poista kuva", v: "del", cls: "danger"}, {t: "🖼 Vaihda kuva", v: "chg", cls: "primary"}]);
+  if (r === "chg") pickImage();
+  else if (r === "del"){ pushUndo(); S().img = null; changed(); toast("Kuva poistettu. Kumoa palauttaa sen."); }
+}
+stageWrap.addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
+stageWrap.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f){ e.preventDefault(); stopEdit(true); readImage(f); } });
+
+/* ---------- Esitystila ---------- */
+let showI = -1, showing = false, wentFS = false;
+function showRender(){
+  const box = $("showBox");
+  if (showI >= doc.slides.length){ box.style.width = "auto"; box.style.height = "auto"; box.innerHTML = `<div class="end">Esitys päättyi.<br>Napauta tai paina Esc palataksesi.</div>`; return; }
+  const sc = Math.min(innerWidth / W, innerHeight / H);
+  box.style.width = (W * sc) + "px"; box.style.height = (H * sc) + "px";
+  box.innerHTML = slideHTML(doc.slides[showI], false);
+  box.firstChild.style.transform = `scale(${sc})`;
+  const c = $("showCnt"); c.textContent = (showI + 1) + " / " + doc.slides.length; c.classList.add("show");
+  clearTimeout(showRender.t); showRender.t = setTimeout(() => c.classList.remove("show"), 1500);
+}
+function startShow(){
+  stopEdit(true); $("toast").classList.remove("show"); showing = true; showI = 0; $("show").hidden = false; showRender();
+  wentFS = false;
+  const de = document.documentElement;
+  if (de.requestFullscreen){ de.requestFullscreen().then(() => { wentFS = true; showRender(); }).catch(() => {}); }
+}
+function endShow(){
+  if (!showing) return; showing = false; $("show").hidden = true;
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+function step(d){
+  if (showI >= doc.slides.length && d > 0){ endShow(); return; }
+  showI = Math.max(0, Math.min(doc.slides.length, showI + d)); showRender();
+}
+$("bShow").onclick = startShow;
+$("showX").onclick = e => { e.stopPropagation(); endShow(); };
+$("show").addEventListener("click", e => { step(e.clientX < innerWidth / 3 ? -1 : 1); });
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && showing && wentFS) endShow(); else if (showing) showRender(); });
+
+/* ---------- Näppäimet ---------- */
+document.addEventListener("keydown", e => {
+  if (showing){
+    const k = e.key;
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(k)){ e.preventDefault(); step(1); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(k)){ e.preventDefault(); step(-1); }
+    else if (k === "Home"){ showI = 0; showRender(); }
+    else if (k === "End"){ showI = doc.slides.length - 1; showRender(); }
+    else if (k === "Escape"){ e.preventDefault(); endShow(); }
+    return;
+  }
+  const ctl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (ctl && k === "s"){ e.preventDefault(); stopEdit(true); $("bSave").click(); return; }
+  if ($("dlg").classList.contains("open")){ if (e.key === "Escape") closeDlg(null); return; }
+  if (e.key === "Escape"){ const p = document.querySelector(".panel.open"); if (p) closePanel(p.id); return; }
+  const t = e.target.tagName; if (t === "TEXTAREA" || t === "INPUT") return;
+  if (ctl && k === "z" && !e.shiftKey){ e.preventDefault(); undo(); }
+  else if (ctl && (k === "y" || (k === "z" && e.shiftKey))){ e.preventDefault(); redo(); }
+  else if (!ctl && (e.key === "ArrowDown" || e.key === "PageDown")){ e.preventDefault(); go(cur + 1); }
+  else if (!ctl && (e.key === "ArrowUp" || e.key === "PageUp")){ e.preventDefault(); go(cur - 1); }
+});
+
+/* ---------- Tiedostot ---------- */
+$("bNew").onclick = async () => {
+  stopEdit(true);
+  const ok = await dialog("Aloitetaanko uusi esitys?", "<p>Ruudulla oleva esitys poistuu. Jos haluat säilyttää sen, tallenna se ensin tiedostoon 💾-napilla. Uuden esityksen voi perua <b>Kumoa</b>-napilla.</p>",
+    [{t: "Peruuta", v: null}, {t: "Aloita uusi", v: "y", cls: "primary"}]);
+  if (!ok) return;
+  pushUndo(); const d = newDoc(); doc.theme = d.theme; doc.slides = d.slides; doc.fileName = ""; go(0);
+  toast("Uusi esitys");
+};
+$("bSave").onclick = async () => {
+  stopEdit(true);
+  const r = await dialog("Tallenna tiedostoon", `<p>Esitys kuvineen tallennetaan tiedostoksi laitteen <b>Lataukset</b>-kansioon.</p>
+    <div class="row"><label for="fn">Tiedoston nimi</label><input type="text" id="fn" maxlength="60" value="${esc(doc.fileName || doc.slides[0].title.split("\n")[0].slice(0, 40) || "Oma esitys")}"></div>`,
+    [{t: "Peruuta", v: null}, {t: "Tallenna", v: "ok", cls: "primary"}], "fn");
+  if (r !== "ok") return;
+  const name = $("fn").value.trim().replace(/[\\/:*?"<>|]/g, "").replace(/\.json$/i, "") || "Oma esitys";
+  doc.fileName = name; autosave();
+  download(name + ".json", new Blob([JSON.stringify(serialize())], {type: "application/json"}));
+  toast("Tallennettu: " + name + ".json (Lataukset-kansio)");
+};
+$("bOpen").onclick = () => { stopEdit(true); $("fileIn").value = ""; $("fileIn").click(); };
+$("fileIn").onchange = () => {
+  const f = $("fileIn").files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    let d;
+    try { d = JSON.parse(rd.result); } catch(e){ d = null; }
+    if (!d || d.app !== "OmaDia" || !Array.isArray(d.slides)){ toast("Tiedostoa ei voitu avata: se ei ole OmaDian esitys", 4000); return; }
+    const ok = await dialog("Avataanko tiedosto?", `<p>Tiedosto <b>${esc(f.name)}</b> korvaa ruudulla olevan esityksen. Avauksen voi perua <b>Kumoa</b>-napilla.</p>`,
+      [{t: "Peruuta", v: null}, {t: "Avaa", v: "y", cls: "primary"}]);
+    if (!ok) return;
+    pushUndo();
+    const n = fixDoc(d); doc.theme = n.theme; doc.slides = n.slides; doc.fileName = f.name.replace(/\.json$/i, "");
+    go(0); toast("Avattu: " + f.name);
+  };
+  rd.readAsText(f);
+};
+$("bPrint").onclick = () => {
+  stopEdit(true);
+  $("print").innerHTML = doc.slides.map(s => `<div class="pslide">${slideHTML(s, false)}</div>`).join("");
+  document.body.classList.add("printing");
+  setTimeout(() => window.print(), 50);
+};
+addEventListener("afterprint", () => { document.body.classList.remove("printing"); $("print").innerHTML = ""; });
+$("bWipe").onclick = async () => {
+  const ok = await dialog("Poistetaanko kaikki tiedot?", "<p>Esitys poistetaan tämän laitteen selaimesta. Tiedostoiksi tallennetut esitykset säilyvät. Tätä <b>ei voi perua</b>.</p>",
+    [{t: "Peruuta", v: null}, {t: "Poista kaikki", v: "y", cls: "danger"}]);
+  if (!ok) return;
+  lsDel(STORE_KEY); undoStack.length = 0; redoStack.length = 0; images = {};
+  doc = newDoc(); cur = 0; closePanel("setPanel"); changed();
+  toast("Tiedot poistettu tästä laitteesta");
+};
+
+/* ---------- Paneelit ---------- */
+function togglePanel(id){ const p = $(id); if (p.classList.contains("open")) closePanel(id); else openPanel(id); }
+function openPanel(id){ stopEdit(true); document.querySelectorAll(".panel.open").forEach(p => { if (p.id !== "dlg") p.classList.remove("open"); }); $(id).classList.add("open"); }
+function closePanel(id){ $(id).classList.remove("open"); }
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closePanel(b.dataset.close));
+document.querySelectorAll(".panel").forEach(p => p.addEventListener("click", e => { if (e.target === p && p.id !== "dlg") closePanel(p.id); }));
+$("bHelp").onclick = () => togglePanel("helpPanel");
+$("bSet").onclick = () => togglePanel("setPanel");
+
+/* ---------- Kysymysikkuna ---------- */
+let dlgResolve = null;
+function dialog(title, body, buttons, focusId){
+  $("dlgTitle").textContent = title; $("dlgBody").innerHTML = body;
+  $("dlgBtns").innerHTML = buttons.map((b, i) => `<button class="btn ${b.cls || ""}" data-i="${i}">${esc(b.t)}</button>`).join("");
+  $("dlg").classList.add("open");
+  return new Promise(res => {
+    dlgResolve = res;
+    $("dlgBtns").querySelectorAll("button").forEach(btn => btn.onclick = () => closeDlg(buttons[+btn.dataset.i].v));
+    $("dlgBody").querySelectorAll(".choice").forEach(btn => btn.onclick = () => closeDlg(btn.dataset.v));
+    const fi = focusId && $(focusId);
+    if (fi){ setTimeout(() => { fi.focus(); fi.select(); }, 50); fi.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); closeDlg("ok"); } }); }
+  });
+}
+function closeDlg(v){ $("dlg").classList.remove("open"); const r = dlgResolve; dlgResolve = null; if (r) r(v); }
+
+/* ---------- Asetukset ---------- */
+let settings = {fs: 17};
+try { Object.assign(settings, JSON.parse(lsGet(SET_KEY) || "{}")); } catch(e){}
+function applySettings(){
+  document.documentElement.style.setProperty("--fs", settings.fs + "px");
+  document.querySelectorAll("#fsBtns .btn").forEach(b => b.classList.toggle("on", +b.dataset.fs === settings.fs));
+  setTimeout(() => { setTopH(); fitStage(); fitThumbs(); }, 0);
+}
+document.querySelectorAll("#fsBtns .btn").forEach(b => b.onclick = () => { settings.fs = +b.dataset.fs; lsSet(SET_KEY, JSON.stringify(settings)); applySettings(); });
+
+/* ---------- Käynnistys ---------- */
+document.querySelectorAll(".vtxt").forEach(e => e.textContent = "v" + VERSION);
+$("ver").textContent = "v" + VERSION;
+function setTopH(){ document.documentElement.style.setProperty("--toph", document.querySelector(".top").offsetHeight + "px"); }
+(function load(){
+  let d = null;
+  try { d = JSON.parse(lsGet(STORE_KEY) || "null"); } catch(e){}
+  if (d && d.app === "OmaDia"){ const n = fixDoc(d); doc = n; cur = n.active; delete doc.active; }
+  else doc = newDoc();
+})();
+applySettings();
+setTopH(); addEventListener("resize", () => { setTopH(); fitStage(); fitThumbs(); if (showing) showRender(); });
+if (window.ResizeObserver){ new ResizeObserver(() => { fitStage(); fitThumbs(); }).observe(stageWrap); }
+changed();
+
+/* Asennettava sovellus (PWA): toimii, kun ohjelma avataan verkkosivulta */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+</script>
+</body>
+</html>

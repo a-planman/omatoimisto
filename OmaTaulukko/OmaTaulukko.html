@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>OmaTaulukko</title>
+<meta name="description" content="OmaTaulukko (DiKi ry): helppo taulukkolaskin.">
+<meta name="theme-color" content="#1f5fa8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --fs:17px;
+  --bg:#f4f6f8; --panel:#ffffff; --line:#c9d1d9; --line2:#e3e8ed;
+  --ink:#1d2733; --muted:#5b6774; --accent:#1f5fa8; --accent-soft:#e3eefb;
+  --sel:#1f5fa8; --bad:#c62828; --head:#eef1f4;
+  --colw:8.5em;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;font-size:var(--fs);color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit}
+
+/* Yläpalkki */
+.top{display:flex;align-items:center;gap:.5em;padding:.45em .7em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.2em;margin-right:auto;white-space:nowrap}
+.brand small{font-weight:400;font-size:.6em;color:var(--muted);margin-left:.35em}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:.45em;padding:.4em .75em;min-height:2.4em;display:inline-flex;align-items:center;gap:.35em;white-space:nowrap}
+.btn:hover{background:var(--accent-soft)}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.danger{color:var(--bad);border-color:#e3b4b4}
+.btn:disabled{opacity:.4;cursor:default}
+.btn .ico{font-size:1.05em;line-height:1}
+
+/* Työkalurivi */
+.tools{display:flex;align-items:center;gap:.35em;padding:.4em .7em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:0 .25em}
+.tools .btn{min-width:2.6em;justify-content:center}
+
+/* Syöttörivi */
+.entry{display:flex;align-items:center;gap:.45em;padding:.45em .7em;background:var(--panel);border-bottom:1px solid var(--line)}
+.cellname{min-width:3.2em;text-align:center;font-weight:700;background:var(--head);border:1px solid var(--line);border-radius:.4em;padding:.45em .3em}
+#inp{flex:1;min-width:0;padding:.5em .6em;border:2px solid var(--line);border-radius:.45em;background:#fff}
+#inp:focus{outline:none;border-color:var(--accent)}
+.msg{padding:.25em .8em;min-height:1.7em;font-size:.88em;color:var(--muted);background:var(--panel);border-bottom:1px solid var(--line)}
+.msg.err{color:var(--bad);font-weight:600}
+
+/* Taulukko */
+.gridwrap{flex:1;overflow:auto;background:#fff;-webkit-overflow-scrolling:touch}
+table.grid{border-collapse:separate;border-spacing:0;table-layout:fixed}
+.grid th,.grid td{border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);height:2.3em;padding:0 .45em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid thead th{position:sticky;top:0;z-index:2;background:var(--head);font-weight:600;color:var(--muted);text-align:center;border-bottom:1px solid var(--line);cursor:default}
+.grid th.rh{position:sticky;left:0;z-index:1;background:var(--head);color:var(--muted);font-weight:500;text-align:center;width:3.2em;min-width:3.2em;border-right:1px solid var(--line)}
+.grid thead th.corner{left:0;z-index:3}
+.grid td{cursor:cell;background:#fff}
+.grid td.n{text-align:right}
+.grid td.al-l{text-align:left}.grid td.al-c{text-align:center}.grid td.al-r{text-align:right}
+.grid td.b{font-weight:700}
+.grid td.f{color:#0d4a8f}
+.grid td.e{color:var(--bad)}
+.grid td.bad{box-shadow:inset 0 0 0 2px var(--bad)}
+.grid td.sel{box-shadow:inset 0 0 0 3px var(--sel);background:#f5f9ff}
+.grid td.sel.bad{box-shadow:inset 0 0 0 3px var(--bad)}
+.grid th.hl{background:#d6e4f5;color:var(--ink)}
+
+/* Välilehdet */
+.tabs{display:flex;align-items:center;gap:.3em;padding:.35em .6em;background:var(--head);border-top:1px solid var(--line);overflow-x:auto}
+.tab{border:1px solid var(--line);background:#fff;border-radius:.45em;padding:.4em .9em;min-height:2.3em;white-space:nowrap}
+.tab.act{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.tab.act::after{content:" ✎";font-weight:400;opacity:.85}
+.tab.add{font-weight:700;min-width:2.6em}
+
+/* Paneelit (ohje, asetukset, kaavio) */
+.panel{position:fixed;inset:var(--toph,0px) 0 0 0;background:rgba(20,30,40,.35);display:none;z-index:20;align-items:flex-start;justify-content:center;padding:1em .6em;overflow:auto}
+.panel.open{display:flex}
+.card{background:#fff;border-radius:.7em;box-shadow:0 8px 30px rgba(0,0,0,.25);width:min(100%,52em);padding:1em 1.2em 1.2em;position:relative}
+.card h2{margin:.1em 0 .6em;font-size:1.3em}
+.card h3{margin:1.2em 0 .3em;font-size:1.05em}
+.card p,.card li{line-height:1.5}
+.card .close{position:absolute;top:.6em;right:.6em}
+.row{display:flex;gap:.6em;align-items:center;flex-wrap:wrap;margin:.5em 0}
+.row label{min-width:9em}
+.row input[type=text],.row select{padding:.45em .5em;border:1px solid var(--line);border-radius:.4em;min-width:12em;flex:1}
+.checks label{display:inline-flex;align-items:center;gap:.35em;margin-right:1em;padding:.3em 0}
+.checks input{width:1.3em;height:1.3em}
+.choice{display:block;width:100%;text-align:left;margin:.4em 0;padding:.7em 1em;border:1px solid var(--line);border-radius:.5em;background:#fff}
+.choice:hover{background:var(--accent-soft)}
+.choice b{display:block}
+.choice span{color:var(--muted);font-size:.9em}
+kbd{background:var(--head);border:1px solid var(--line);border-radius:.3em;padding:0 .3em;font-size:.9em}
+
+/* Kaavio */
+.chartbar{display:flex;gap:.4em;flex-wrap:wrap;margin:.3em 0 .6em}
+.chartbox{border:1px solid var(--line2);border-radius:.5em;padding:.3em;background:#fff}
+.chartbox svg{width:100%;height:auto;display:block}
+details.edit{border:1px solid var(--line2);border-radius:.5em;padding:.4em .8em;margin:.6em 0}
+details.edit summary{cursor:pointer;font-weight:600;padding:.3em 0}
+.empty{padding:2em 1em;text-align:center;color:var(--muted)}
+
+/* Ilmoitus */
+.toast{position:fixed;left:50%;bottom:4.5em;transform:translateX(-50%);background:#22303d;color:#fff;padding:.6em 1.1em;border-radius:.5em;z-index:40;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
+.toast.show{opacity:1}
+
+/* Tulostus: vain kaavio */
+@media print{
+  body.printchart > *:not(#chartPanel){display:none!important}
+  body.printchart #chartPanel{position:static;display:block;background:none;padding:0}
+  body.printchart #chartPanel .card{box-shadow:none;width:100%}
+  body.printchart #chartPanel .noprint{display:none!important}
+}
+@media (max-width:440px){ .btn .lbl{display:none} .brand{font-size:1.05em} }
+#dlg{inset:0;z-index:30}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">OmaTaulukko<small id="ver"></small></div>
+  <button class="btn" id="bNew"><span class="ico">📄</span><span class="lbl">Uusi</span></button>
+  <button class="btn" id="bOpen"><span class="ico">📂</span><span class="lbl">Avaa</span></button>
+  <button class="btn" id="bSave"><span class="ico">💾</span><span class="lbl">Tallenna</span></button>
+  <button class="btn" id="bChart"><span class="ico">📈</span><span class="lbl">Kaavio</span></button>
+  <button class="btn" id="bHelp"><span class="ico">❓</span><span class="lbl">Ohjeet</span></button>
+  <button class="btn" id="bSet"><span class="ico">⚙️</span><span class="lbl">Asetukset</span></button>
+</div>
+
+<div class="tools">
+  <button class="btn" id="bUndo" title="Kumoa (Ctrl+Z)">↶ <span class="lbl">Kumoa</span></button>
+  <button class="btn" id="bRedo" title="Tee uudelleen (Ctrl+Y)">↷ <span class="lbl">Uudelleen</span></button>
+  <span class="sep"></span>
+  <button class="btn" id="bBold" title="Lihavointi (Ctrl+B)"><b>B</b></button>
+  <button class="btn" id="bAL" title="Tasaa vasemmalle">⯇</button>
+  <button class="btn" id="bAC" title="Keskitä">☰</button>
+  <button class="btn" id="bAR" title="Tasaa oikealle">⯈</button>
+  <span class="sep"></span>
+  <button class="btn" id="bToday" title="Kirjoita tämän päivän päivämäärä">📅 <span class="lbl">Tänään</span></button>
+  <button class="btn" id="bClear" title="Tyhjennä solu (Delete)">⌫ <span class="lbl">Tyhjennä</span></button>
+  <span class="sep"></span>
+  <button class="btn" id="bNarrow" title="Kavenna saraketta">⇤</button>
+  <button class="btn" id="bWide" title="Levennä saraketta">⇥</button>
+</div>
+
+<div class="entry">
+  <div class="cellname" id="cellName">A1</div>
+  <input id="inp" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Kirjoita tähän ja paina Enter">
+  <button class="btn primary" id="bOk" title="Hyväksy (Enter)">✓</button>
+  <button class="btn" id="bCancel" title="Peru (Esc)">✕</button>
+</div>
+<div class="msg" id="msg"></div>
+
+<div class="gridwrap" id="gridWrap"><table class="grid" id="grid"></table></div>
+
+<div class="tabs" id="tabs"></div>
+
+<!-- Ohjeet -->
+<div class="panel" id="helpPanel"><div class="card">
+  <button class="btn close" data-close="helpPanel">✕ Sulje</button>
+  <h2>Ohjeet – OmaTaulukko <span class="vtxt"></span></h2>
+  <p><b>OmaTaulukko</b> on yksinkertainen taulukkolaskin. Sillä voi kirjata esimerkiksi painoa, vyötärönympärystä tai liikuntaa päivä kerrallaan, laskea keskiarvoja ja katsoa kehitystä kaaviona. Ohjelma toimii ilman verkkoyhteyttä.</p>
+
+  <h3>Tabletti ja puhelin</h3>
+  <ul>
+    <li>Jos ohjelma on julkaistu verkkosivulla, voit asentaa sen laitteeseen. Avaa sivu Chromessa, napauta oikean yläkulman valikkoa <b>⋮</b> ja valitse <b>Asenna sovellus</b> tai <b>Lisää aloitusnäytölle</b>.</li>
+    <li>Asennuksen jälkeen OmaTaulukko avautuu aloitusnäytön kuvakkeesta ja toimii myös ilman verkkoyhteyttä.</li>
+    <li>Tabletissa <b>Lataukset</b>-kansio, johon tallennetut tiedostot menevät, löytyy Tiedostot-sovelluksesta.</li>
+  </ul>
+
+  <h3>Tietojen kirjoittaminen</h3>
+  <ul>
+    <li>Valitse solu napauttamalla sitä. Valitun solun nimi (esim. <b>B3</b>) näkyy vasemmalla ylhäällä.</li>
+    <li>Kirjoita sisältö yläreunan kirjoitusriville ja paina <kbd>Enter</kbd> tai <b>✓</b>. Valinta siirtyy samalla seuraavalle riville, joten voit jatkaa kirjoittamista.</li>
+    <li>Tietokoneella voit myös aloittaa kirjoittamisen suoraan, kun solu on valittuna. Nuolinäppäimillä liikut soluissa.</li>
+    <li><b>✕</b> tai <kbd>Esc</kbd> peruu kirjoituksen. <b>Tyhjennä</b> tai <kbd>Delete</kbd> tyhjentää solun.</li>
+    <li>Desimaaliluvut kirjoitetaan pilkulla, esimerkiksi <b>1,5</b>.</li>
+  </ul>
+
+  <h3>Päivämäärät</h3>
+  <ul>
+    <li>Helpoin tapa: valitse solu ja paina <b>📅 Tänään</b>.</li>
+    <li>Kirjoita muodossa <b>10.12.2026</b>. Voit kirjoittaa myös <b>10.12.</b> (kuluva vuosi) tai <b>10.12.26</b> – ohjelma muuttaa ne täydeksi päivämääräksi.</li>
+    <li>Jos päivämäärä on virheellinen (esim. 32.1.2026), solun ympärillä näkyy punainen reunus.</li>
+  </ul>
+
+  <h3>Kaavat eli laskut</h3>
+  <ul>
+    <li>Kaava alkaa aina yhtäsuuruusmerkillä <b>=</b>. Esimerkiksi <b>=B2+B3</b> laskee kahden solun summan ja <b>=B2*2</b> kertoo luvun kahdella.</li>
+    <li>Laskumerkit: <b>+ − * /</b> ja sulut.</li>
+    <li>Funktiot laskevat solualueelta, esimerkiksi <b>=SUMMA(B2:B30)</b> laskee solujen B2–B30 summan.
+      <br><b>SUMMA</b> = summa, <b>KESKIARVO</b> = keskiarvo, <b>MIN</b> = pienin, <b>MAKS</b> = suurin, <b>LASKE</b> = lukujen määrä.</li>
+    <li>Funktiot laskevat vain luvut: tyhjät solut, tekstit ja päivämäärät jätetään huomiotta.</li>
+    <li>Kaavan tulos päivittyy itsestään, kun lukuja muutetaan. Kaavat toimivat vain saman välilehden sisällä.</li>
+    <li>Jos kaavassa on virhe, solussa näkyy ⚠ ja virheen syy kerrotaan kirjoitusrivin alla.</li>
+  </ul>
+
+  <h3>Muotoilu</h3>
+  <ul>
+    <li><b>B</b> lihavoi solun tekstin. Nuolinapeilla tasaat sisällön vasemmalle, keskelle tai oikealle.</li>
+    <li><b>⇤</b> ja <b>⇥</b> kaventavat ja leventävät valitun solun saraketta.</li>
+    <li><b>↶ Kumoa</b> peruu edellisen muutoksen ja <b>↷ Uudelleen</b> palauttaa sen.</li>
+  </ul>
+
+  <h3>Välilehdet</h3>
+  <ul>
+    <li>Alareunassa ovat välilehdet. Samassa tiedostossa voi olla enintään 5 välilehteä, esimerkiksi yksi painolle ja toinen liikunnalle.</li>
+    <li><b>+</b> lisää uuden välilehden – tyhjän tai valmiin mallipohjan.</li>
+    <li>Napauta valittua välilehteä (✎), niin voit nimetä sen uudelleen tai poistaa sen.</li>
+  </ul>
+
+  <h3>Kaaviot</h3>
+  <ul>
+    <li><b>📈 Kaavio</b> avaa välilehden kaaviot. Kaavio suljetaan samasta napista tai <b>✕ Sulje</b>-napista.</li>
+    <li>Ensimmäisen rivin tekstit (esim. "Paino (kg)") toimivat kaavion nimiöinä.</li>
+    <li>Kohdasta <b>Muokkaa kaaviota</b> valitaan kaavion tyyppi (viiva tai pylväs), sarake vaaka-akselille (yleensä päivämäärä) ja 1–3 saraketta, joiden luvut piirretään.</li>
+    <li>Kun vaaka-akselilla on päivämääriä, mittausten väli näkyy kaaviossa oikean pituisena. Tyhjät solut ohitetaan.</li>
+    <li>Kaavion voi tallentaa kuvana tai tulostaa. Välilehdellä voi olla kaksi kaaviota.</li>
+  </ul>
+
+  <h3>Tallentaminen</h3>
+  <ul>
+    <li>Ohjelma tallentaa kaiken automaattisesti <b>tämän laitteen selaimeen</b>. Kun avaat ohjelman uudelleen samalla laitteella ja selaimella, tiedot ovat tallella.</li>
+    <li><b>💾 Tallenna</b> tallentaa taulukon tiedostoksi laitteen <b>Lataukset</b>-kansioon (tiedostopääte .json). Tiedosto on varmuuskopio, ja sen avulla tiedot voi siirtää toiselle laitteelle.</li>
+    <li><b>📂 Avaa</b> avaa tallennetun tiedoston. Avattu tiedosto korvaa ruudulla olevan taulukon.</li>
+    <li>Asetuksista löytyy myös <b>Vie CSV-tiedostoksi</b>, jolla välilehden saa avattua esimerkiksi Excelissä tai LibreOfficessa.</li>
+    <li><b>📄 Uusi</b> aloittaa uuden taulukon (tyhjän tai mallipohjan). Nykyinen taulukko poistuu ruudulta, joten tallenna se ensin tiedostoon, jos haluat säilyttää sen.</li>
+  </ul>
+
+  <h3>Mallipohjat</h3>
+  <ul>
+    <li><b>Paino ja vyötärö</b>: päivämäärä, paino ja vyötärönympärys. Kaksi valmista viivakaaviota. Vyötärön voi mitata harvemmin – tyhjät kohdat eivät haittaa.</li>
+    <li><b>Liikunta</b>: päivämäärä ja päivän liikunta tunteina (esim. 0,5 tai 1,25). Valmis pylväskaavio, jossa päivät ilman merkintää näkyvät aukkoina.</li>
+    <li>Pohjissa on valmiina yhteenvetolaskuja, joista näkee, miten kaavoja käytetään.</li>
+  </ul>
+
+  <h3>Asetukset</h3>
+  <p><b>⚙️ Asetukset</b> -napista voit muuttaa tekstin kokoa, viedä välilehden CSV-tiedostoksi ja poistaa kaikki tiedot tästä laitteesta. Ohjeet ja Asetukset suljetaan samasta napista, jolla ne avattiin, tai <b>✕ Sulje</b>-napista.</p>
+
+  <h3>Tuki</h3>
+  <p>Ohjelma: OmaTaulukko <span class="vtxt"></span>, DiKi ry, <a href="https://dikiry.fi" target="_blank" rel="noopener">dikiry.fi</a>. Kerro ongelmatilanteissa myös versionumero, joka näkyy ohjelman nimen vieressä.<br>Tuki: <a href="mailto:tuki.diki2026@gmail.com"><b>tuki.diki2026@gmail.com</b></a></p>
+</div></div>
+
+<!-- Asetukset -->
+<div class="panel" id="setPanel"><div class="card">
+  <button class="btn close" data-close="setPanel">✕ Sulje</button>
+  <h2>Asetukset</h2>
+  <div class="row"><label>Tekstin koko</label>
+    <span id="fsBtns">
+      <button class="btn" data-fs="15">Pieni</button>
+      <button class="btn" data-fs="17">Normaali</button>
+      <button class="btn" data-fs="20">Suuri</button>
+      <button class="btn" data-fs="23">Erittäin suuri</button>
+    </span>
+  </div>
+  <div class="row"><label>Vienti</label>
+    <button class="btn" id="bCsv">Vie välilehti CSV-tiedostoksi</button>
+  </div>
+  <div class="row"><label>Tiedot</label>
+    <button class="btn danger" id="bWipe">Poista kaikki tiedot tästä laitteesta</button>
+  </div>
+  <p style="color:var(--muted);font-size:.9em">OmaTaulukko <span class="vtxt"></span> · DiKi ry</p>
+</div></div>
+
+<!-- Kaavio -->
+<div class="panel" id="chartPanel"><div class="card">
+  <button class="btn close noprint" data-close="chartPanel">✕ Sulje</button>
+  <h2 class="noprint">Kaavio – <span id="chSheet"></span></h2>
+  <div class="chartbar noprint" id="chartBar"></div>
+  <div id="chartArea"></div>
+</div></div>
+
+<!-- Yleinen kysymysikkuna -->
+<div class="panel" id="dlg"><div class="card" style="width:min(100%,32em)">
+  <h2 id="dlgTitle"></h2>
+  <div id="dlgBody"></div>
+  <div class="row" id="dlgBtns" style="justify-content:flex-end;margin-top:1em"></div>
+</div></div>
+
+<input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const VERSION = "1.1";   // päivitä versio tähän ja tiedostoon sw.js
+const STORE_KEY = "OmaTaulukko.doc";
+const SET_KEY = "OmaTaulukko.settings";
+const NCOLS = 10, START_ROWS = 100, ROW_STEP = 50, MAX_SHEETS = 5, MAX_CHARTS = 2;
+const COLS = "ABCDEFGHIJ".split("");
+const DEF_W = 8.5;
+
+/* ---------- Apufunktiot ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const key = (c, r) => COLS[c] + (r + 1);
+function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2600); }
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); return true; } catch(e){ return false; } }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+
+/* ---------- Päivämäärät (päivänumero = päiviä 1.1.1970 alkaen, UTC) ---------- */
+const DAY = 86400000;
+function dayNum(d, m, y){ return Math.round(Date.UTC(y, m - 1, d) / DAY); }
+function fromDayNum(n){ const dt = new Date(n * DAY); return {d: dt.getUTCDate(), m: dt.getUTCMonth() + 1, y: dt.getUTCFullYear(), wd: dt.getUTCDay()}; }
+function fmtDate(n){ const p = fromDayNum(n); return p.d + "." + p.m + "." + p.y; }
+function todayNum(){ const t = new Date(); return dayNum(t.getDate(), t.getMonth() + 1, t.getFullYear()); }
+function validDate(d, m, y){ if (m < 1 || m > 12 || d < 1 || y < 1900 || y > 2200) return false; const p = fromDayNum(dayNum(d, m, y)); return p.d === d && p.m === m; }
+function expandYear(yy){ const cur = new Date().getFullYear() % 100; return yy <= cur + 5 ? 2000 + yy : 1900 + yy; }
+const RE_DATE = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})?$/;   // 10.12.2026, 10.12.26, 10.12.
+const RE_SHORT = /^(\d{1,2})\.(\d{1,2})$/;                  // 10.12 (tulkitaan päivämääräksi vain päivämääräsarakkeessa)
+
+/* ---------- Solun sisällön tulkinta ---------- */
+function parseNumber(s){
+  const t = s.replace(/[\s ]/g, "").replace(",", ".").replace(/^−/, "-");
+  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+  return parseFloat(t);
+}
+function parseLiteral(raw){
+  const s = raw.trim();
+  if (s === "") return {t: "empty"};
+  const md = s.match(RE_DATE);
+  if (md){
+    const d = +md[1], m = +md[2];
+    let y = md[3] === undefined ? new Date().getFullYear() : (md[3].length === 2 ? expandYear(+md[3]) : +md[3]);
+    if (validDate(d, m, y)) return {t: "date", v: dayNum(d, m, y)};
+    return {t: "baddate"};
+  }
+  const n = parseNumber(s);
+  if (n !== null) return {t: "num", v: n};
+  return {t: "text", v: s};
+}
+
+/* ---------- Kaavat ---------- */
+class FErr extends Error { constructor(msg){ super(msg); } }
+const FUNCS = {SUMMA:"SUM", SUM:"SUM", KESKIARVO:"AVG", AVERAGE:"AVG", KA:"AVG", MIN:"MIN", MAKS:"MAX", MAX:"MAX", LASKE:"COUNT", COUNT:"COUNT"};
+
+function tokenize(src){
+  const toks = []; let i = 0;
+  while (i < src.length){
+    const ch = src[i];
+    if (/\s/.test(ch)){ i++; continue; }
+    let m;
+    const rest = src.slice(i);
+    if ((m = rest.match(/^\d+([.,]\d+)?/))){ toks.push({t:"num", v: parseFloat(m[0].replace(",", "."))}); i += m[0].length; continue; }
+    if ((m = rest.match(/^([A-Za-z]{1,2})(\d{1,4})(?::([A-Za-z]{1,2})(\d{1,4}))?(?![A-Za-zÅÄÖåäö(])/))){
+      if (m[3]) toks.push({t:"range", a: m[1].toUpperCase() + m[2], b: m[3].toUpperCase() + m[4]});
+      else toks.push({t:"ref", v: m[1].toUpperCase() + m[2]});
+      i += m[0].length; continue;
+    }
+    if ((m = rest.match(/^[A-Za-zÅÄÖåäö]+/))){ toks.push({t:"name", v: m[0].toUpperCase()}); i += m[0].length; continue; }
+    if ("+-*/();".includes(ch)){ toks.push({t:"op", v: ch}); i++; continue; }
+    if (ch === "×"){ toks.push({t:"op", v:"*"}); i++; continue; }
+    if (ch === "÷" || ch === ":"){ toks.push({t:"op", v:"/"}); i++; continue; }
+    if (ch === "−" || ch === "–"){ toks.push({t:"op", v:"-"}); i++; continue; }
+    throw new FErr("Kaavassa on merkki, jota ei tunneta: " + ch);
+  }
+  return toks;
+}
+function refToRC(ref){
+  const m = ref.match(/^([A-Z]+)(\d+)$/);
+  const c = COLS.indexOf(m[1]), r = +m[2] - 1;
+  if (c < 0 || m[1].length > 1) throw new FErr("Saraketta " + m[1] + " ei ole (sarakkeet A–J)");
+  if (r < 0) throw new FErr("Rivinumero ei kelpaa: " + ref);
+  return [c, r];
+}
+// ctx: { get(c,r) -> {t, v, err?} }
+function evalFormula(src, ctx){
+  const toks = tokenize(src); let p = 0;
+  const peek = () => toks[p], next = () => toks[p++];
+  const isOp = v => toks[p] && toks[p].t === "op" && toks[p].v === v;
+  function cellNum(c, r, ref){
+    const x = ctx.get(c, r);
+    if (x.t === "error") throw new FErr(x.circ ? x.msg : "Solussa " + ref + " on virhe");
+    if (x.t === "num" || x.t === "date") return x.v;
+    if (x.t === "empty") throw new FErr("Solu " + ref + " on tyhjä");
+    throw new FErr("Solussa " + ref + " ei ole lukua");
+  }
+  function expr(){ let v = term(); while (isOp("+") || isOp("-")){ const o = next().v, w = term(); v = o === "+" ? v + w : v - w; } return v; }
+  function term(){ let v = factor(); while (isOp("*") || isOp("/")){ const o = next().v, w = factor(); if (o === "/" && w === 0) throw new FErr("Jako nollalla ei ole mahdollista"); v = o === "*" ? v * w : v / w; } return v; }
+  function factor(){
+    const tk = peek();
+    if (!tk) throw new FErr("Kaava loppuu kesken");
+    if (tk.t === "op" && (tk.v === "-" || tk.v === "+")){ next(); const v = factor(); return tk.v === "-" ? -v : v; }
+    if (tk.t === "num"){ next(); return tk.v; }
+    if (tk.t === "ref"){ next(); const [c, r] = refToRC(tk.v); return cellNum(c, r, tk.v); }
+    if (tk.t === "range") throw new FErr("Solualue (esim. B2:B10) käy vain funktion sisällä, esim. =SUMMA(" + tk.a + ":" + tk.b + ")");
+    if (tk.t === "op" && tk.v === "("){ next(); const v = expr(); if (!isOp(")")) throw new FErr("Sulkeva sulku ) puuttuu"); next(); return v; }
+    if (tk.t === "name"){
+      next();
+      const fn = FUNCS[tk.v];
+      if (!fn) throw new FErr("Funktiota " + tk.v + " ei tunneta. Käytä SUMMA, KESKIARVO, MIN, MAKS tai LASKE");
+      if (!isOp("(")) throw new FErr("Funktion " + tk.v + " jälkeen tarvitaan sulku, esim. " + tk.v + "(B2:B10)");
+      next();
+      const vals = [];
+      if (!isOp(")")){
+        for (;;){
+          const a = peek();
+          if (a && a.t === "range"){
+            next();
+            let [c1, r1] = refToRC(a.a), [c2, r2] = refToRC(a.b);
+            if (c1 > c2) [c1, c2] = [c2, c1]; if (r1 > r2) [r1, r2] = [r2, r1];
+            if ((c2 - c1 + 1) * (r2 - r1 + 1) > 20000) throw new FErr("Solualue on liian suuri");
+            for (let c = c1; c <= c2; c++) for (let r = r1; r <= r2; r++){
+              const x = ctx.get(c, r);
+              if (x.t === "error") throw new FErr(x.circ ? x.msg : "Alueella on solu, jossa on virhe (" + key(c, r) + ")");
+              if (x.t === "num") vals.push(x.v);
+            }
+          } else if (a && a.t === "ref" && (toks[p+1] && toks[p+1].t === "op" && (toks[p+1].v === ";" || toks[p+1].v === ")"))){
+            next(); const [c, r] = refToRC(a.v); const x = ctx.get(c, r);
+            if (x.t === "error") throw new FErr(x.circ ? x.msg : "Solussa " + a.v + " on virhe");
+            if (x.t === "num") vals.push(x.v);
+          } else vals.push(expr());
+          if (isOp(";")){ next(); continue; }
+          break;
+        }
+      }
+      if (!isOp(")")) throw new FErr("Sulkeva sulku ) puuttuu. Erota useat kohdat puolipisteellä ;");
+      next();
+      if (fn === "SUM") return vals.reduce((a, b) => a + b, 0);
+      if (fn === "COUNT") return vals.length;
+      if (!vals.length) throw new FErr("EMPTY");
+      if (fn === "AVG") return vals.reduce((a, b) => a + b, 0) / vals.length;
+      if (fn === "MIN") return Math.min(...vals);
+      if (fn === "MAX") return Math.max(...vals);
+    }
+    if (tk.t === "op" && tk.v === ";") throw new FErr("Puolipiste ; käy vain funktion sisällä");
+    throw new FErr("Kaavassa on virhe kohdassa \"" + (tk.v || "") + "\"");
+  }
+  if (!toks.length) throw new FErr("Kaava on tyhjä");
+  const v = expr();
+  if (p < toks.length) throw new FErr("Kaavassa on ylimääräistä: tarkista laskumerkit ja sulut");
+  if (!isFinite(v)) throw new FErr("Tulos ei ole luku");
+  return v;
+}
+
+/* ---------- Tietomalli ---------- */
+let doc, cur = 0, sel = {c: 0, r: 0}, editing = false, cache = null;
+const undoStack = [], redoStack = [];
+
+function newSheet(name){ return {name, rows: START_ROWS, cells: {}, widths: {}, charts: []}; }
+function newDoc(){ return {app: "OmaTaulukko", format: 1, fileName: "", sheets: [newSheet("Taulukko 1")], active: 0}; }
+const S = () => doc.sheets[cur];
+function cellRaw(c, r, sh = S()){ const x = sh.cells[key(c, r)]; return x ? x.v : ""; }
+
+// Lasketaan solun arvo (kaavat välimuistissa, kehäviittaukset tunnistetaan)
+function computed(c, r, sh = S()){
+  if (!cache) cache = new Map();
+  const k = key(c, r);
+  if (cache.has(k)){ const x = cache.get(k); if (x === "busy") return {t:"error", msg:"Kaava viittaa itseensä (kehäviittaus)", circ: true}; return x; }
+  const raw = cellRaw(c, r, sh);
+  let res;
+  if (raw.startsWith("=")){
+    cache.set(k, "busy");
+    try {
+      const v = evalFormula(raw.slice(1), {get: (cc, rr) => (cc < 0 || cc >= NCOLS || rr < 0) ? {t:"empty"} : computed(cc, rr, sh)});
+      res = {t: "num", v, f: true};
+    } catch(e){
+      if (e.message === "EMPTY") res = {t:"error", msg:"Alueella ei ole vielä lukuja", soft: true, f: true};
+      else if (e instanceof FErr) res = {t:"error", msg: e.message, f: true, circ: e.message.startsWith("Kaava viittaa itseensä")};
+      else res = {t:"error", msg:"Kaavaa ei voitu laskea", f: true};
+    }
+  } else {
+    res = parseLiteral(raw);
+    if (res.t === "baddate") res = {t:"baddate", msg:"Päivämäärä ei ole kelvollinen. Kirjoita esim. 10.12.2026"};
+  }
+  cache.set(k, res);
+  return res;
+}
+const nfEntered = new Intl.NumberFormat("fi-FI", {maximumFractionDigits: 6});
+const nfFormula = new Intl.NumberFormat("fi-FI", {maximumFractionDigits: 2});
+const nfAxis = new Intl.NumberFormat("fi-FI", {maximumFractionDigits: 2});
+function display(x, raw){
+  switch (x.t){
+    case "num": return x.f ? nfFormula.format(x.v) : nfEntered.format(x.v);
+    case "date": return fmtDate(x.v);
+    case "text": return x.v;
+    case "baddate": return raw;
+    case "error": return x.soft ? "–" : "⚠ virhe";
+    default: return "";
+  }
+}
+function colHasDates(c, skipR){
+  const sh = S();
+  for (const k in sh.cells){
+    const m = k.match(/^([A-J])(\d+)$/); if (!m || COLS.indexOf(m[1]) !== c || +m[2] - 1 === skipR) continue;
+    if (parseLiteral(sh.cells[k].v).t === "date") return true;
+  }
+  return false;
+}
+// Kirjoitetun tekstin vakiointi ennen tallennusta
+function normalizeInput(raw, c, r){
+  let s = raw.trim();
+  if (s.startsWith("=")) return "=" + s.slice(1).trim();
+  if (RE_SHORT.test(s) && colHasDates(c, r)) s += ".";
+  const x = parseLiteral(s);
+  if (x.t === "date") return fmtDate(x.v);
+  return s;
+}
+
+/* ---------- Kumoa / tee uudelleen ---------- */
+function snapshot(){ return JSON.stringify({sheets: doc.sheets, cur}); }
+function pushUndo(){ undoStack.push(snapshot()); if (undoStack.length > 100) undoStack.shift(); redoStack.length = 0; updUndo(); }
+function restore(s){ const o = JSON.parse(s); doc.sheets = o.sheets; cur = Math.min(o.cur, doc.sheets.length - 1); doc.active = cur; changed(true); }
+function undo(){ if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); updUndo(); }
+function redo(){ if (!redoStack.length) return; undoStack.push(snapshot()); restore(redoStack.pop()); updUndo(); }
+function updUndo(){ $("bUndo").disabled = !undoStack.length; $("bRedo").disabled = !redoStack.length; }
+
+/* ---------- Tallennus selaimeen ---------- */
+let saveTimer = null;
+function autosave(){ clearTimeout(saveTimer); saveTimer = setTimeout(() => { doc.active = cur; if (!lsSet(STORE_KEY, JSON.stringify(doc))) toast("Tallennus selaimeen ei onnistunut – tallenna tiedostoon"); }, 300); }
+function loadStored(){
+  const s = lsGet(STORE_KEY);
+  if (s){ try { const d = JSON.parse(s); if (validDoc(d)) return d; } catch(e){} }
+  return null;
+}
+function validDoc(d){
+  return d && Array.isArray(d.sheets) && d.sheets.length >= 1 && d.sheets.length <= MAX_SHEETS &&
+    d.sheets.every(s => s && typeof s.name === "string" && s.cells && typeof s.cells === "object");
+}
+function fixDoc(d){
+  d.sheets.forEach(s => {
+    s.rows = Math.max(START_ROWS, +s.rows || START_ROWS);
+    s.widths = s.widths || {}; s.charts = Array.isArray(s.charts) ? s.charts.slice(0, MAX_CHARTS) : [];
+    for (const k in s.cells){ if (!/^[A-J]\d+$/.test(k) || !s.cells[k] || typeof s.cells[k].v !== "string") delete s.cells[k]; }
+  });
+  d.active = Math.min(Math.max(0, d.active | 0), d.sheets.length - 1);
+  return d;
+}
+
+/* ---------- Taulukon piirto ---------- */
+let tdMap = [];
+function buildGrid(){
+  const sh = S();
+  let h = '<colgroup><col style="width:3.2em">';
+  for (let c = 0; c < NCOLS; c++) h += `<col style="width:${(sh.widths[COLS[c]] || DEF_W)}em">`;
+  h += '</colgroup><thead><tr><th class="rh corner"></th>';
+  for (let c = 0; c < NCOLS; c++) h += `<th data-hc="${c}">${COLS[c]}</th>`;
+  h += "</tr></thead><tbody>";
+  for (let r = 0; r < sh.rows; r++){
+    h += `<tr><th class="rh" data-hr="${r}">${r + 1}</th>`;
+    for (let c = 0; c < NCOLS; c++) h += `<td data-c="${c}" data-r="${r}"></td>`;
+    h += "</tr>";
+  }
+  h += "</tbody>";
+  const g = $("grid"); g.innerHTML = h;
+  let total = 3.2; for (let c = 0; c < NCOLS; c++) total += (sh.widths[COLS[c]] || DEF_W);
+  g.style.width = total + "em";
+  tdMap = [];
+  g.querySelectorAll("td").forEach(td => { const r = +td.dataset.r, c = +td.dataset.c; (tdMap[r] = tdMap[r] || [])[c] = td; });
+  refreshCells();
+}
+function refreshCells(){
+  cache = null;
+  const sh = S();
+  for (let r = 0; r < sh.rows; r++) for (let c = 0; c < NCOLS; c++){
+    const td = tdMap[r][c], cell = sh.cells[key(c, r)];
+    if (!cell){ if (td.textContent !== "" || td.className) { td.textContent = ""; td.className = ""; } continue; }
+    const x = computed(c, r);
+    td.textContent = display(x, cell.v);
+    let cls = [];
+    if (x.t === "num" || x.t === "date") cls.push("n");
+    if (x.f) cls.push("f");
+    if (x.t === "error") cls.push("e");
+    if (x.t === "baddate") cls.push("bad");
+    if (cell.b) cls.push("b");
+    if (cell.al) cls.push("al-" + cell.al);
+    td.className = cls.join(" ");
+  }
+  markSel(false);
+}
+let prevSel = null;
+function markSel(scroll = true){
+  if (prevSel){ prevSel.td && prevSel.td.classList.remove("sel"); prevSel.hc && prevSel.hc.classList.remove("hl"); prevSel.hr && prevSel.hr.classList.remove("hl"); }
+  const td = tdMap[sel.r] && tdMap[sel.r][sel.c];
+  const hc = document.querySelector(`th[data-hc="${sel.c}"]`), hr = document.querySelector(`th[data-hr="${sel.r}"]`);
+  if (td) td.classList.add("sel"); if (hc) hc.classList.add("hl"); if (hr) hr.classList.add("hl");
+  prevSel = {td, hc, hr};
+  $("cellName").textContent = key(sel.c, sel.r);
+  const cell = S().cells[key(sel.c, sel.r)];
+  if (!editing) $("inp").value = cell ? cell.v : "";
+  $("bBold").classList.toggle("on", !!(cell && cell.b));
+  ["l","c","r"].forEach(a => $("bA" + a.toUpperCase()).classList.toggle("on", !!(cell && cell.al === a)));
+  showMsg();
+  if (scroll && td) scrollIntoViewIfNeeded(td);
+}
+function scrollIntoViewIfNeeded(td){
+  const w = $("gridWrap"), tr = td.getBoundingClientRect(), wr = w.getBoundingClientRect();
+  const headH = document.querySelector(".grid thead").getBoundingClientRect().height;
+  const rhW = document.querySelector(".grid th.rh").getBoundingClientRect().width;
+  if (tr.top < wr.top + headH) w.scrollTop -= (wr.top + headH - tr.top);
+  else if (tr.bottom > wr.bottom) w.scrollTop += (tr.bottom - wr.bottom);
+  if (tr.left < wr.left + rhW) w.scrollLeft -= (wr.left + rhW - tr.left);
+  else if (tr.right > wr.right) w.scrollLeft += (tr.right - wr.right);
+}
+function showMsg(){
+  const m = $("msg"); m.className = "msg";
+  if (editing){ m.textContent = "Kirjoita ja paina Enter tai ✓. Esc tai ✕ peruu."; return; }
+  const cell = S().cells[key(sel.c, sel.r)];
+  if (!cell){ m.textContent = ""; return; }
+  cache = cache || null;
+  const x = computed(sel.c, sel.r);
+  if (x.t === "error"){ m.textContent = (x.soft ? "" : "⚠ ") + x.msg; if (!x.soft) m.className = "msg err"; return; }
+  if (x.t === "baddate"){ m.textContent = "⚠ " + x.msg; m.className = "msg err"; return; }
+  if (x.f){ m.textContent = "Kaavan tulos: " + display(x, cell.v); return; }
+  if (x.t === "date"){ const wd = ["sunnuntai","maanantai","tiistai","keskiviikko","torstai","perjantai","lauantai"][fromDayNum(x.v).wd]; m.textContent = "Päivämäärä: " + wd + " " + fmtDate(x.v); return; }
+  m.textContent = "";
+}
+function ensureRows(r){
+  const sh = S();
+  if (r >= sh.rows - 10){ sh.rows = Math.max(sh.rows, r + 1) + ROW_STEP; buildGrid(); }
+}
+function changed(rebuild){
+  if (rebuild){ buildGrid(); renderTabs(); } else refreshCells();
+  autosave();
+  if ($("chartPanel").classList.contains("open")) renderChartPanel();
+}
+
+/* ---------- Muokkaus ---------- */
+function select(c, r){
+  if (editing) commit(false);
+  sel = {c: Math.max(0, Math.min(NCOLS - 1, c)), r: Math.max(0, r)};
+  ensureRows(sel.r);
+  markSel();
+}
+function setCell(c, r, raw, opts = {}){
+  const sh = S(), k = key(c, r);
+  const old = sh.cells[k];
+  if (raw === "" && !(old && (old.b || old.al))){ delete sh.cells[k]; }
+  else sh.cells[k] = Object.assign({}, old || {}, {v: raw});
+  if (sh.cells[k] && sh.cells[k].v === "" && !sh.cells[k].b && !sh.cells[k].al) delete sh.cells[k];
+}
+function startEdit(initial){
+  editing = true;
+  const inp = $("inp");
+  if (initial !== undefined) inp.value = initial;
+  inp.focus();
+  if (initial === undefined){ const l = inp.value.length; inp.setSelectionRange(l, l); }
+  showMsg();
+}
+function commit(move = true, dc = 0, dr = 1){
+  const inp = $("inp");
+  const raw = normalizeInput(inp.value, sel.c, sel.r);
+  const before = cellRaw(sel.c, sel.r);
+  editing = false;
+  if (raw !== before){ pushUndo(); setCell(sel.c, sel.r, raw); changed(false); }
+  if (move){ sel = {c: Math.max(0, Math.min(NCOLS - 1, sel.c + dc)), r: Math.max(0, sel.r + dr)}; ensureRows(sel.r); }
+  markSel();
+  if (move && document.activeElement === inp && isTouch()) { inp.value = cellRaw(sel.c, sel.r); editing = true; showMsg(); }
+}
+function cancelEdit(){ editing = false; markSel(false); $("inp").blur(); }
+function isTouch(){ return matchMedia("(pointer:coarse)").matches; }
+function clearCell(){
+  if (editing) cancelEdit();
+  if (!S().cells[key(sel.c, sel.r)]) return;
+  pushUndo(); delete S().cells[key(sel.c, sel.r)]; changed(false); markSel(false);
+}
+function toggleFmt(prop, val){
+  if (editing) commit(false);
+  pushUndo();
+  const sh = S(), k = key(sel.c, sel.r);
+  const cell = sh.cells[k] || {v: ""};
+  if (prop === "b") cell.b = !cell.b; else cell.al = cell.al === val ? undefined : val;
+  if (!cell.b) delete cell.b; if (!cell.al) delete cell.al;
+  if (cell.v === "" && !cell.b && !cell.al) delete sh.cells[k]; else sh.cells[k] = cell;
+  changed(false);
+}
+function setWidth(delta){
+  if (editing) commit(false);
+  const sh = S(), col = COLS[sel.c];
+  const w = Math.max(4, Math.min(24, (sh.widths[col] || DEF_W) + delta));
+  pushUndo(); sh.widths[col] = w; changed(true); markSel();
+}
+function insertToday(){
+  const t = fmtDate(todayNum());
+  if (editing){ const inp = $("inp"); inp.value = t; commit(true); return; }
+  pushUndo(); setCell(sel.c, sel.r, t); changed(false);
+  sel.r++; ensureRows(sel.r); markSel();
+}
+
+/* ---------- Tapahtumat: taulukko ---------- */
+$("grid").addEventListener("click", e => {
+  const td = e.target.closest("td"); if (!td) return;
+  const c = +td.dataset.c, r = +td.dataset.r;
+  const same = sel.c === c && sel.r === r && !editing;
+  select(c, r);
+  if (same && isTouch()) startEdit();
+});
+$("grid").addEventListener("dblclick", e => { const td = e.target.closest("td"); if (!td) return; select(+td.dataset.c, +td.dataset.r); startEdit(); });
+
+$("inp").addEventListener("focus", () => { if (!editing){ editing = true; showMsg(); } });
+$("inp").addEventListener("input", () => { editing = true; });
+$("inp").addEventListener("keydown", e => {
+  if (e.key === "Enter"){ e.preventDefault(); commit(true, 0, e.shiftKey ? -1 : 1); if (!isTouch()) $("inp").blur(); }
+  else if (e.key === "Tab"){ e.preventDefault(); commit(true, e.shiftKey ? -1 : 1, 0); if (!isTouch()) $("inp").blur(); }
+  else if (e.key === "Escape"){ e.preventDefault(); cancelEdit(); }
+});
+$("bOk").addEventListener("click", () => commit(true));
+$("bCancel").addEventListener("click", cancelEdit);
+
+document.addEventListener("keydown", e => {
+  if (document.querySelector(".panel.open")){ if (e.key === "Escape"){ const p = document.querySelector(".panel.open"); if (p.id === "dlg") closeDlg(null); else closePanel(p.id); } return; }
+  if (e.target === $("inp") || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && e.key.toLowerCase() === "z"){ e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (ctrl && e.key.toLowerCase() === "y"){ e.preventDefault(); redo(); return; }
+  if (ctrl && e.key.toLowerCase() === "b"){ e.preventDefault(); toggleFmt("b"); return; }
+  if (ctrl || e.altKey) return;
+  const mv = {ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0], Enter:[0,1], Tab:[1,0]}[e.key];
+  if (mv){ e.preventDefault(); const s = e.shiftKey && (e.key === "Enter" || e.key === "Tab") ? -1 : 1; select(sel.c + mv[0] * s, sel.r + mv[1] * s); return; }
+  if (e.key === "Delete" || e.key === "Backspace"){ e.preventDefault(); clearCell(); return; }
+  if (e.key === "F2"){ e.preventDefault(); startEdit(); return; }
+  if (e.key.length === 1){ e.preventDefault(); startEdit(e.key); }
+});
+
+/* ---------- Työkalunapit ---------- */
+$("bUndo").onclick = () => { if (editing) cancelEdit(); undo(); };
+$("bRedo").onclick = () => { if (editing) cancelEdit(); redo(); };
+$("bBold").onclick = () => toggleFmt("b");
+$("bAL").onclick = () => toggleFmt("al", "l");
+$("bAC").onclick = () => toggleFmt("al", "c");
+$("bAR").onclick = () => toggleFmt("al", "r");
+$("bToday").onclick = insertToday;
+$("bClear").onclick = clearCell;
+$("bNarrow").onclick = () => setWidth(-1);
+$("bWide").onclick = () => setWidth(1);
+// Napit eivät vie kohdistusta kirjoitusriviltä (tabletin näppäimistö pysyy auki)
+document.querySelectorAll(".tools .btn, #bOk").forEach(b => b.addEventListener("mousedown", e => e.preventDefault()));
+
+/* ---------- Välilehdet ---------- */
+function renderTabs(){
+  const t = $("tabs");
+  t.innerHTML = doc.sheets.map((s, i) => `<button class="tab${i === cur ? " act" : ""}" data-i="${i}">${esc(s.name)}</button>`).join("") +
+    `<button class="tab add" id="bAddTab" title="Lisää välilehti">+</button>`;
+}
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "bAddTab"){ addTabDialog(); return; }
+  const i = +b.dataset.i;
+  if (editing) commit(false);
+  if (i === cur) tabDialog(); else switchSheet(i);
+});
+function switchSheet(i){ cur = i; doc.active = i; sel = {c: 0, r: 0}; buildGrid(); renderTabs(); markSel(); autosave(); $("gridWrap").scrollTop = 0; $("gridWrap").scrollLeft = 0; }
+function uniqueName(base){ let n = base, i = 2; while (doc.sheets.some(s => s.name === n)) n = base + " " + i++; return n; }
+async function tabDialog(){
+  const sh = S();
+  const r = await dialog("Välilehti", `<div class="row"><label for="tn">Nimi</label><input type="text" id="tn" maxlength="30" value="${esc(sh.name)}"></div>`,
+    [{t:"Poista välilehti", v:"del", cls:"danger"}, {t:"Peruuta", v:null}, {t:"Tallenna", v:"ok", cls:"primary"}], "tn");
+  if (r === "ok"){
+    const n = $("tn").value.trim();
+    if (n && n !== sh.name){ if (doc.sheets.some(s => s !== sh && s.name === n)){ toast("Sen niminen välilehti on jo olemassa"); return; } pushUndo(); sh.name = n; changed(false); renderTabs(); }
+  } else if (r === "del"){
+    if (doc.sheets.length === 1){ toast("Viimeistä välilehteä ei voi poistaa"); return; }
+    const ok = await dialog("Poistetaanko välilehti?", `<p>Välilehti <b>${esc(sh.name)}</b> ja sen kaikki tiedot poistetaan. Poiston voi perua <b>Kumoa</b>-napilla.</p>`,
+      [{t:"Peruuta", v:null}, {t:"Poista", v:"y", cls:"danger"}]);
+    if (ok){ pushUndo(); doc.sheets.splice(cur, 1); cur = Math.max(0, cur - 1); switchSheet(cur); }
+  }
+}
+async function addTabDialog(){
+  if (doc.sheets.length >= MAX_SHEETS){ toast("Välilehtiä voi olla enintään " + MAX_SHEETS); return; }
+  const ch = await chooseStart("Lisää välilehti");
+  if (!ch) return;
+  pushUndo();
+  const sh = makeSheet(ch.kind, ch.examples);
+  sh.name = uniqueName(sh.name);
+  doc.sheets.push(sh);
+  switchSheet(doc.sheets.length - 1);
+}
+
+/* ---------- Mallipohjat ---------- */
+async function chooseStart(title){
+  const r = await dialog(title, `
+    <button class="choice" data-v="blank"><b>Tyhjä taulukko</b><span>Aloita alusta.</span></button>
+    <button class="choice" data-v="weight"><b>Mallipohja: Paino ja vyötärö</b><span>Päivämäärä, paino ja vyötärönympärys. Kaksi valmista viivakaaviota.</span></button>
+    <button class="choice" data-v="exercise"><b>Mallipohja: Liikunta</b><span>Päivämäärä ja päivän liikunta tunteina. Valmis pylväskaavio.</span></button>
+    <div class="checks" style="margin-top:.6em"><label><input type="checkbox" id="exChk" checked> Mallipohjaan esimerkkitietoja harjoittelua varten</label></div>`,
+    [{t:"Peruuta", v:null}]);
+  return r;
+}
+function makeSheet(kind, examples){
+  const set = (sh, k, v, extra) => { sh.cells[k] = Object.assign({v}, extra || {}); };
+  if (kind === "weight"){
+    const sh = newSheet("Paino ja vyötärö");
+    set(sh, "A1", "Päivämäärä", {b: true}); set(sh, "B1", "Paino (kg)", {b: true}); set(sh, "C1", "Vyötärö (cm)", {b: true});
+    set(sh, "E1", "Yhteenveto", {b: true});
+    set(sh, "E2", "Paino, keskiarvo"); set(sh, "F2", "=KESKIARVO(B2:B1000)");
+    set(sh, "E3", "Paino, pienin"); set(sh, "F3", "=MIN(B2:B1000)");
+    set(sh, "E4", "Paino, suurin"); set(sh, "F4", "=MAKS(B2:B1000)");
+    set(sh, "E5", "Vyötärö, keskiarvo"); set(sh, "F5", "=KESKIARVO(C2:C1000)");
+    set(sh, "E6", "Mittauskertoja"); set(sh, "F6", "=LASKE(B2:B1000)");
+    sh.widths = {A: 9, B: 8.5, C: 9.5, D: 3, E: 11.5, F: 7};
+    sh.charts = [{title: "Paino", type: "line", label: 0, series: [1]}, {title: "Vyötärönympärys", type: "line", label: 0, series: [2]}];
+    if (examples){
+      const t = todayNum(); let r = 2, w = 84.6;
+      const offs = [41,40,38,37,35,33,31,30,28,26,24,23,21,19,17,16,14,12,10,9,7,5,3,2,0];
+      offs.forEach((o, i) => {
+        w += [-0.3,0.2,-0.4,0.1,-0.2,0.3,-0.5,0,-0.2][i % 9];
+        set(sh, "A" + r, fmtDate(t - o)); set(sh, "B" + r, nfFormula.format(Math.round(w * 10) / 10));
+        if (i % 4 === 0) set(sh, "C" + r, String(Math.round(101 - i * 0.18)));
+        r++;
+      });
+    }
+    return sh;
+  }
+  if (kind === "exercise"){
+    const sh = newSheet("Liikunta");
+    set(sh, "A1", "Päivämäärä", {b: true}); set(sh, "B1", "Liikunta (h)", {b: true});
+    set(sh, "D1", "Yhteenveto", {b: true});
+    set(sh, "D2", "Keskiarvo (h/pv)"); set(sh, "E2", "=KESKIARVO(B2:B1000)");
+    set(sh, "D3", "Yhteensä (h)"); set(sh, "E3", "=SUMMA(B2:B1000)");
+    set(sh, "D4", "Kirjattuja päiviä"); set(sh, "E4", "=LASKE(B2:B1000)");
+    set(sh, "D5", "Pisin päivä (h)"); set(sh, "E5", "=MAKS(B2:B1000)");
+    sh.widths = {A: 9, B: 9, C: 3, D: 11.5, E: 7};
+    sh.charts = [{title: "Liikunta päivittäin", type: "bar", label: 0, series: [1]}];
+    if (examples){
+      const t = todayNum(); let r = 2;
+      const vals = [1,0.5,1.5,null,0.75,1,2,0.5,null,null,1,1.25,0.5,1,1.5,0.25,1,null,0.75,1,0.5];
+      vals.forEach((v, i) => { if (v === null) return; set(sh, "A" + r, fmtDate(t - (vals.length - 1 - i))); set(sh, "B" + r, nfEntered.format(v)); r++; });
+    }
+    return sh;
+  }
+  return newSheet("Taulukko");
+}
+
+/* ---------- Ylävalikon napit ---------- */
+$("bNew").onclick = async () => {
+  if (editing) commit(false);
+  const ch = await chooseStart("Uusi taulukko");
+  if (!ch) return;
+  const ok = await dialog("Aloitetaanko uusi taulukko?", "<p>Nykyinen taulukko poistuu ruudulta. Jos haluat säilyttää sen, peruuta ja tallenna se ensin <b>💾 Tallenna</b>-napilla.</p><p>Aloituksen voi perua <b>Kumoa</b>-napilla.</p>",
+    [{t:"Peruuta", v:null}, {t:"Aloita uusi", v:"y", cls:"primary"}]);
+  if (!ok) return;
+  pushUndo();
+  const sh = makeSheet(ch.kind, ch.examples);
+  if (ch.kind === "blank") sh.name = "Taulukko 1";
+  doc.sheets = [sh]; doc.fileName = "";
+  switchSheet(0);
+};
+$("bSave").onclick = async () => {
+  if (editing) commit(false);
+  const r = await dialog("Tallenna tiedostoon", `<p>Taulukko tallennetaan tiedostoksi laitteen <b>Lataukset</b>-kansioon.</p>
+    <div class="row"><label for="fn">Tiedoston nimi</label><input type="text" id="fn" maxlength="60" value="${esc(doc.fileName || "Oma taulukko")}"></div>`,
+    [{t:"Peruuta", v:null}, {t:"Tallenna", v:"ok", cls:"primary"}], "fn");
+  if (r !== "ok") return;
+  let name = $("fn").value.trim().replace(/[\\/:*?"<>|]/g, "").replace(/\.json$/i, "") || "Oma taulukko";
+  doc.fileName = name; doc.active = cur; autosave();
+  download(name + ".json", new Blob([JSON.stringify(doc, null, 1)], {type: "application/json"}));
+  toast("Tallennettu: " + name + ".json (Lataukset-kansio)");
+};
+function download(name, blob){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+$("bOpen").onclick = () => { if (editing) commit(false); $("fileIn").value = ""; $("fileIn").click(); };
+$("fileIn").onchange = () => {
+  const f = $("fileIn").files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    let d;
+    try { d = JSON.parse(rd.result); } catch(e){ toast("Tiedostoa ei voitu avata: se ei ole OmaTaulukon tiedosto"); return; }
+    if (!validDoc(d)){ toast("Tiedostoa ei voitu avata: se ei ole OmaTaulukon tiedosto"); return; }
+    const ok = await dialog("Avataanko tiedosto?", `<p>Tiedosto <b>${esc(f.name)}</b> korvaa ruudulla olevan taulukon. Avauksen voi perua <b>Kumoa</b>-napilla.</p>`,
+      [{t:"Peruuta", v:null}, {t:"Avaa", v:"y", cls:"primary"}]);
+    if (!ok) return;
+    pushUndo();
+    d = fixDoc(d); doc.sheets = d.sheets; doc.fileName = f.name.replace(/\.json$/i, "");
+    switchSheet(d.active);
+    toast("Avattu: " + f.name);
+  };
+  rd.readAsText(f);
+};
+$("bCsv").onclick = () => {
+  const sh = S(); let maxR = -1, maxC = -1;
+  for (const k in sh.cells){ const m = k.match(/^([A-J])(\d+)$/); maxR = Math.max(maxR, +m[2] - 1); maxC = Math.max(maxC, COLS.indexOf(m[1])); }
+  if (maxR < 0){ toast("Välilehti on tyhjä"); return; }
+  cache = null;
+  const lines = [];
+  for (let r = 0; r <= maxR; r++){
+    const row = [];
+    for (let c = 0; c <= maxC; c++){
+      const cell = sh.cells[key(c, r)]; if (!cell){ row.push(""); continue; }
+      const x = computed(c, r, sh);
+      let s = x.t === "num" ? String(Math.round(x.v * 1e6) / 1e6).replace(".", ",") : display(x, cell.v);
+      if (x.t === "error") s = "";
+      if (/[;"\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+      row.push(s);
+    }
+    lines.push(row.join(";"));
+  }
+  download(sh.name + ".csv", new Blob(["﻿" + lines.join("\r\n")], {type: "text/csv"}));
+  toast("Viety: " + sh.name + ".csv (Lataukset-kansio)");
+};
+$("bWipe").onclick = async () => {
+  const ok = await dialog("Poistetaanko kaikki tiedot?", "<p>Kaikki taulukot poistetaan tämän laitteen selaimesta. Tiedostoiksi tallennetut taulukot säilyvät. Tätä <b>ei voi perua</b>.</p>",
+    [{t:"Peruuta", v:null}, {t:"Poista kaikki", v:"y", cls:"danger"}]);
+  if (!ok) return;
+  lsDel(STORE_KEY); undoStack.length = 0; redoStack.length = 0; updUndo();
+  doc = newDoc(); cur = 0; closePanel("setPanel"); switchSheet(0);
+  toast("Tiedot poistettu tästä laitteesta");
+};
+
+/* ---------- Paneelit ---------- */
+function togglePanel(id){ const p = $(id); if (p.classList.contains("open")) closePanel(id); else openPanel(id); }
+function openPanel(id){ if (editing) commit(false); document.querySelectorAll(".panel.open").forEach(p => { if (p.id !== "dlg") p.classList.remove("open"); }); $(id).classList.add("open"); }
+function closePanel(id){ $(id).classList.remove("open"); }
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closePanel(b.dataset.close));
+document.querySelectorAll(".panel").forEach(p => p.addEventListener("click", e => { if (e.target === p && p.id !== "dlg") closePanel(p.id); }));
+$("bHelp").onclick = () => togglePanel("helpPanel");
+$("bSet").onclick = () => togglePanel("setPanel");
+$("bChart").onclick = () => { if ($("chartPanel").classList.contains("open")) closePanel("chartPanel"); else { chartIdx = 0; openPanel("chartPanel"); renderChartPanel(); } };
+
+/* ---------- Kysymysikkuna ---------- */
+let dlgResolve = null;
+function dialog(title, body, buttons, focusId){
+  $("dlgTitle").textContent = title; $("dlgBody").innerHTML = body;
+  $("dlgBtns").innerHTML = buttons.map((b, i) => `<button class="btn ${b.cls || ""}" data-i="${i}">${esc(b.t)}</button>`).join("");
+  $("dlg").classList.add("open");
+  return new Promise(res => {
+    dlgResolve = res;
+    $("dlgBtns").querySelectorAll("button").forEach(btn => btn.onclick = () => closeDlg(buttons[+btn.dataset.i].v));
+    $("dlgBody").querySelectorAll(".choice").forEach(btn => btn.onclick = () => closeDlg({kind: btn.dataset.v, examples: $("exChk") ? $("exChk").checked : false}));
+    const fi = focusId && $(focusId);
+    if (fi){ setTimeout(() => { fi.focus(); fi.select(); }, 50); fi.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); closeDlg("ok"); } }); }
+  });
+}
+function closeDlg(v){ $("dlg").classList.remove("open"); const r = dlgResolve; dlgResolve = null; if (r) r(v); }
+
+/* ---------- Asetukset ---------- */
+let settings = {fs: 17};
+try { Object.assign(settings, JSON.parse(lsGet(SET_KEY) || "{}")); } catch(e){}
+function applySettings(){
+  document.documentElement.style.setProperty("--fs", settings.fs + "px");
+  document.querySelectorAll("#fsBtns .btn").forEach(b => b.classList.toggle("on", +b.dataset.fs === settings.fs));
+}
+document.querySelectorAll("#fsBtns .btn").forEach(b => b.onclick = () => { settings.fs = +b.dataset.fs; lsSet(SET_KEY, JSON.stringify(settings)); applySettings(); });
+
+/* ---------- Kaaviot ---------- */
+let chartIdx = 0;
+const COLORS = ["#1f5fa8", "#d1661c", "#2e8540"];
+const MONTHS = ["tammi","helmi","maalis","huhti","touko","kesä","heinä","elo","syys","loka","marras","joulu"];
+function colTitle(c, sh = S()){
+  cache = null;
+  const x = computed(c, 0, sh);
+  return x.t === "text" ? x.v : "Sarake " + COLS[c];
+}
+function usedCols(sh = S()){ const u = new Set(); for (const k in sh.cells) u.add(COLS.indexOf(k[0])); return [...u].sort((a, b) => a - b); }
+
+function chartData(ch, sh = S()){
+  cache = null;
+  const hasHeader = computed(ch.label, 0, sh).t === "text" || ch.series.some(s => computed(s, 0, sh).t === "text");
+  let lastRow = -1;
+  for (const k in sh.cells){ const c = COLS.indexOf(k[0]); if (c === ch.label || ch.series.includes(c)) lastRow = Math.max(lastRow, +k.slice(1) - 1); }
+  const rows = [];
+  for (let r = hasHeader ? 1 : 0; r <= lastRow; r++){
+    const lab = computed(ch.label, r, sh);
+    const vals = ch.series.map(s => { const x = computed(s, r, sh); return (x.t === "num") ? x.v : null; });
+    if (lab.t === "empty" && vals.every(v => v === null)) continue;
+    rows.push({lab, vals});
+  }
+  const labelled = rows.filter(x => x.lab.t !== "empty");
+  const timeMode = labelled.length > 0 && labelled.every(x => x.lab.t === "date");
+  let pts = rows;
+  if (timeMode){ pts = rows.filter(x => x.lab.t === "date").sort((a, b) => a.lab.v - b.lab.v); }
+  return {timeMode, pts, names: ch.series.map(s => colTitle(s, sh))};
+}
+function niceTicks(lo, hi, n){
+  if (lo === hi){ const d = Math.abs(lo) * 0.1 || 1; lo -= d; hi += d; }
+  const raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || 10 * mag;
+  const a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step;
+  const ticks = []; for (let v = a; v <= b + step * 1e-6; v += step) ticks.push(Math.round(v / step) * step);
+  return {lo: a, hi: b, ticks, step};
+}
+function timeTicks(d0, d1, maxTicks){
+  const span = d1 - d0, ticks = [];
+  const fmtDay = n => { const p = fromDayNum(n); return p.d + "." + p.m + "."; };
+  if (span <= maxTicks){
+    const st = Math.max(1, Math.ceil((span + 1) / maxTicks));
+    for (let d = Math.ceil(d0); d <= d1; d += st) ticks.push({v: d, t: fmtDay(d)});
+  } else if (span / 7 <= maxTicks * 3){
+    let d = Math.ceil(d0); while (fromDayNum(d).wd !== 1) d++;      // maanantait
+    const st = 7 * Math.max(1, Math.ceil(span / 7 / maxTicks));
+    for (; d <= d1; d += st) ticks.push({v: d, t: fmtDay(d)});
+  } else {
+    let p = fromDayNum(Math.ceil(d0)), y = p.y, m = p.m;
+    if (p.d !== 1){ m++; if (m > 12){ m = 1; y++; } }
+    const months = span / 30.4, st = [1, 2, 3, 6, 12].find(s => months / s <= maxTicks) || 12;
+    let first = true;
+    while (true){
+      const d = dayNum(1, m, y); if (d > d1) break;
+      ticks.push({v: d, t: MONTHS[m - 1] + ((m === 1 || first) ? " " + y : "")});
+      first = false; m += st; while (m > 12){ m -= 12; y++; }
+    }
+  }
+  return ticks;
+}
+function chartSVG(ch, sh = S(), W = 900){
+  W = Math.round(Math.max(520, Math.min(1000, W))); const H = Math.round(Math.max(380, Math.min(480, W * 0.55))), L = 70, R = 24, T = 56, B = 64;
+  const pw = W - L - R, ph = H - T - B;
+  const {timeMode, pts, names} = chartData(ch, sh);
+  const font = 'font-family="system-ui,Segoe UI,Roboto,Arial,sans-serif"';
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" ${font}>`;
+  s += `<rect width="${W}" height="${H}" fill="#ffffff"/>`;
+  s += `<text x="${W/2}" y="30" text-anchor="middle" font-size="22" font-weight="700" fill="#1d2733">${esc(ch.title || "")}</text>`;
+  const all = []; pts.forEach(p => p.vals.forEach(v => { if (v !== null) all.push(v); }));
+  if (!all.length){
+    s += `<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="18" fill="#5b6774">Valituissa sarakkeissa ei ole vielä lukuja.</text></svg>`;
+    return s;
+  }
+  // Pystyakseli
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (ch.type === "bar"){ lo = Math.min(0, lo); hi = Math.max(0, hi); }
+  else { const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.05 || 1; lo -= pad; hi += pad; }
+  const yt = niceTicks(lo, hi, 6);
+  if (ch.type === "bar" && Math.min(...all) >= 0) yt.lo = 0;
+  const Y = v => T + ph - (v - yt.lo) / (yt.hi - yt.lo) * ph;
+  yt.ticks.filter(v => v >= yt.lo - 1e-9 && v <= yt.hi + 1e-9).forEach(v => {
+    s += `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${v === 0 && ch.type === "bar" ? "#8a96a3" : "#e3e8ed"}" stroke-width="1"/>`;
+    s += `<text x="${L - 10}" y="${(Y(v) + 5).toFixed(1)}" text-anchor="end" font-size="15" fill="#5b6774">${nfAxis.format(v)}</text>`;
+  });
+  // Vaaka-akseli
+  let X, xTicks = [], barW;
+  const nS = ch.series.length;
+  if (timeMode){
+    let d0 = pts[0].lab.v, d1 = pts[pts.length - 1].lab.v;
+    const half = ch.type === "bar" ? 0.6 : 0.3;
+    if (d1 - d0 < 2){ d0 -= 1; d1 += 1; }
+    const x0 = d0 - half, x1 = d1 + half;
+    X = d => L + (d - x0) / (x1 - x0) * pw;
+    xTicks = timeTicks(d0, d1, Math.floor(pw / 80)).map(t => ({x: X(t.v), t: t.t}));
+    let minGap = Infinity; for (let i = 1; i < pts.length; i++){ const g = pts[i].lab.v - pts[i - 1].lab.v; if (g > 0) minGap = Math.min(minGap, g); }
+    if (!isFinite(minGap)) minGap = 1;
+    barW = Math.min(46, Math.max(3, (pw / (x1 - x0)) * Math.min(minGap, 1) * 0.8));
+  } else {
+    const n = pts.length, band = pw / Math.max(n, 1);
+    X = i => L + band * (i + 0.5);
+    const every = Math.max(1, Math.ceil(n / Math.floor(pw / 80)));
+    pts.forEach((p, i) => { if (i % every === 0) xTicks.push({x: X(i), t: p.lab.t === "empty" ? "" : display(p.lab, "")}); });
+    barW = Math.min(60, band * 0.75);
+  }
+  s += `<line x1="${L}" x2="${W - R}" y1="${T + ph}" y2="${T + ph}" stroke="#8a96a3"/>`;
+  xTicks.forEach(t => {
+    const lbl = String(t.t).length > 12 ? String(t.t).slice(0, 11) + "…" : t.t;
+    s += `<line x1="${t.x.toFixed(1)}" x2="${t.x.toFixed(1)}" y1="${T + ph}" y2="${T + ph + 6}" stroke="#8a96a3"/>`;
+    s += `<text x="${t.x.toFixed(1)}" y="${T + ph + 26}" text-anchor="middle" font-size="15" fill="#5b6774">${esc(lbl)}</text>`;
+  });
+  const px = (p, i) => timeMode ? X(p.lab.v) : X(i);
+  // Sarjat
+  ch.series.forEach((sc, k) => {
+    const col = COLORS[k % COLORS.length];
+    if (ch.type === "bar"){
+      const bw = barW / nS;
+      pts.forEach((p, i) => {
+        const v = p.vals[k]; if (v === null) return;
+        const x = px(p, i) - barW / 2 + bw * k, y0 = Y(Math.max(0, Math.min(v, yt.hi))), y1 = Y(Math.min(0, v) < yt.lo ? yt.lo : Math.min(0, v));
+        const top = Math.min(Y(v), Y(0)), h = Math.abs(Y(v) - Y(0));
+        s += `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${Math.max(0.5, h).toFixed(1)}" fill="${col}" rx="1.5"><title>${esc((p.lab.t === "empty" ? "" : display(p.lab, "")) + ": " + nfFormula.format(v))}</title></rect>`;
+      });
+    } else {
+      const P = []; pts.forEach((p, i) => { const v = p.vals[k]; if (v !== null) P.push([px(p, i), Y(v), p, v]); });
+      if (P.length > 1) s += `<polyline fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${P.map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ")}"/>`;
+      const r = P.length > 60 ? 3 : 5;
+      P.forEach(q => s += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${r}" fill="#fff" stroke="${col}" stroke-width="2.5"><title>${esc((q[2].lab.t === "empty" ? "" : display(q[2].lab, "")) + ": " + nfFormula.format(q[3]))}</title></circle>`);
+    }
+  });
+  // Selite
+  let lx = L, ly = H - 14;
+  names.forEach((n, k) => {
+    s += `<rect x="${lx}" y="${ly - 13}" width="16" height="16" rx="3" fill="${COLORS[k % COLORS.length]}"/>`;
+    s += `<text x="${lx + 22}" y="${ly}" font-size="16" fill="#1d2733">${esc(n)}</text>`;
+    lx += 40 + n.length * 9;
+  });
+  return s + "</svg>";
+}
+
+function renderChartPanel(){
+  const sh = S();
+  $("chSheet").textContent = sh.name;
+  if (chartIdx >= sh.charts.length) chartIdx = Math.max(0, sh.charts.length - 1);
+  let bar = sh.charts.map((c, i) => `<button class="btn${i === chartIdx ? " on" : ""}" data-ci="${i}">${c.type === "bar" ? "📊" : "📈"} ${esc(c.title || "Kaavio " + (i + 1))}</button>`).join("");
+  if (sh.charts.length < MAX_CHARTS) bar += `<button class="btn" id="bNewChart">+ Uusi kaavio</button>`;
+  $("chartBar").innerHTML = bar;
+  $("chartBar").querySelectorAll("[data-ci]").forEach(b => b.onclick = () => { chartIdx = +b.dataset.ci; renderChartPanel(); });
+  if ($("bNewChart")) $("bNewChart").onclick = newChart;
+  const area = $("chartArea");
+  if (!sh.charts.length){
+    area.innerHTML = `<div class="empty">Tällä välilehdellä ei ole vielä kaaviota.<br><br><button class="btn primary" id="bNewChart2">+ Tee kaavio</button><br><br><small>Vinkki: kirjoita ensimmäiselle riville sarakkeiden nimet (esim. Päivämäärä, Paino) ja niiden alle tiedot.</small></div>`;
+    $("bNewChart2").onclick = newChart;
+    return;
+  }
+  const ch = sh.charts[chartIdx];
+  const cols = Array.from({length: NCOLS}, (_, c) => c);
+  const used = usedCols(sh);
+  const opt = c => `${COLS[c]} – ${esc(colTitle(c, sh))}`;
+  const open = area.querySelector("details.edit") ? area.querySelector("details.edit").open : false;
+  area.innerHTML = `
+    <div class="chartbox" id="chartBox">${chartSVG(ch, sh, area.clientWidth - 10)}</div>
+    <div class="row noprint" style="margin-top:.7em">
+      <button class="btn" id="bPng">🖼️ Tallenna kuvana</button>
+      <button class="btn" id="bPrint">🖨️ Tulosta</button>
+    </div>
+    <details class="edit noprint"${open ? " open" : ""}><summary>Muokkaa kaaviota</summary>
+      <div class="row"><label for="cTitle">Otsikko</label><input type="text" id="cTitle" maxlength="60" value="${esc(ch.title || "")}"></div>
+      <div class="row"><label>Kaavion tyyppi</label>
+        <button class="btn${ch.type === "line" ? " on" : ""}" data-ty="line">📈 Viiva</button>
+        <button class="btn${ch.type === "bar" ? " on" : ""}" data-ty="bar">📊 Pylväs</button></div>
+      <div class="row"><label for="cLab">Vaaka-akseli</label><select id="cLab">${cols.filter(c => used.includes(c) || c === ch.label).map(c => `<option value="${c}"${c === ch.label ? " selected" : ""}>${opt(c)}</option>`).join("")}</select></div>
+      <div class="row"><label>Piirrettävät luvut<br><small style="color:var(--muted)">(enintään 3)</small></label>
+        <div class="checks">${cols.filter(c => c !== ch.label && (used.includes(c) || ch.series.includes(c))).map(c => `<label><input type="checkbox" data-sc="${c}"${ch.series.includes(c) ? " checked" : ""}> ${opt(c)}</label>`).join("") || "<i>Ei muita sarakkeita</i>"}</div></div>
+      <div class="row"><button class="btn danger" id="bDelChart">Poista tämä kaavio</button></div>
+    </details>`;
+  const save = () => { autosave(); renderChartPanel(); };
+  $("cTitle").onchange = () => { ch.title = $("cTitle").value.trim(); save(); };
+  area.querySelectorAll("[data-ty]").forEach(b => b.onclick = () => { ch.type = b.dataset.ty; save(); });
+  $("cLab").onchange = () => { ch.label = +$("cLab").value; ch.series = ch.series.filter(s => s !== ch.label); save(); };
+  area.querySelectorAll("[data-sc]").forEach(cb => cb.onchange = () => {
+    const c = +cb.dataset.sc;
+    if (cb.checked){ if (ch.series.length >= 3){ cb.checked = false; toast("Kaavioon voi valita enintään 3 saraketta"); return; } ch.series.push(c); ch.series.sort((a, b) => a - b); }
+    else { if (ch.series.length === 1){ cb.checked = true; toast("Valitse vähintään yksi sarake"); return; } ch.series = ch.series.filter(s => s !== c); }
+    save();
+  });
+  $("bDelChart").onclick = async () => {
+    const ok = await dialog("Poistetaanko kaavio?", `<p>Kaavio <b>${esc(ch.title || "")}</b> poistetaan. Taulukon tiedot säilyvät.</p>`, [{t:"Peruuta", v:null}, {t:"Poista", v:"y", cls:"danger"}]);
+    if (!ok) return; pushUndo(); sh.charts.splice(chartIdx, 1); chartIdx = 0; save();
+  };
+  $("bPng").onclick = () => savePng(ch);
+  $("bPrint").onclick = () => { document.body.classList.add("printchart"); window.print(); setTimeout(() => document.body.classList.remove("printchart"), 500); };
+}
+function newChart(){
+  const sh = S(); const used = usedCols(sh);
+  // Oletus: vaaka-akseliksi ensimmäinen päivämääräsarake, luvuiksi ensimmäinen lukusarake
+  cache = null;
+  let label = used.find(c => { for (let r = 1; r < Math.min(sh.rows, 40); r++){ const x = computed(c, r, sh); if (x.t === "date") return true; } return false; });
+  if (label === undefined) label = used.length ? used[0] : 0;
+  let ser = used.find(c => c !== label && (() => { for (let r = 0; r < Math.min(sh.rows, 60); r++){ const x = computed(c, r, sh); if (x.t === "num" && !x.f) return true; } return false; })());
+  if (ser === undefined) ser = label === 0 ? 1 : 0;
+  pushUndo();
+  sh.charts.push({title: colTitle(ser, sh), type: "line", label, series: [ser]});
+  chartIdx = sh.charts.length - 1;
+  autosave(); renderChartPanel();
+  const d = document.querySelector("#chartArea details.edit"); if (d) d.open = true;
+}
+function savePng(ch){
+  const svg = chartSVG(ch);
+  const img = new Image();
+  const url = URL.createObjectURL(new Blob([svg], {type: "image/svg+xml"}));
+  img.onload = () => {
+    const cv = document.createElement("canvas"); cv.width = 1800; cv.height = 960;
+    const g = cv.getContext("2d"); g.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    cv.toBlob(b => { const n = (ch.title || "kaavio").replace(/[\\/:*?"<>|]/g, "") + ".png"; download(n, b); toast("Kuva tallennettu: " + n + " (Lataukset-kansio)"); }, "image/png");
+  };
+  img.onerror = () => toast("Kuvan tallennus ei onnistunut");
+  img.src = url;
+}
+
+/* ---------- Käynnistys ---------- */
+document.querySelectorAll(".vtxt").forEach(e => e.textContent = "v" + VERSION);
+$("ver").textContent = "v" + VERSION;
+applySettings();
+function setTopH(){ document.documentElement.style.setProperty("--toph", document.querySelector(".top").offsetHeight + "px"); }
+setTopH(); addEventListener("resize", setTopH);
+doc = loadStored();
+if (doc) doc = fixDoc(doc); else doc = newDoc();
+cur = doc.active;
+buildGrid(); renderTabs(); markSel(false); updUndo();
+
+/* Tallenna heti, kun sivu siirtyy taustalle tai suljetaan (esim. tabletissa sovelluksen vaihto) */
+function flushSave(){
+  if (editing) commit(false); if (!saveTimer) return;
+  clearTimeout(saveTimer); saveTimer = null;
+  const st = window.setTimeout; window.setTimeout = f => { f(); return 0; };   // aja ajastettu tallennus heti
+  try { autosave(); } finally { window.setTimeout = st; }
+  saveTimer = null;
+}
+addEventListener("pagehide", flushSave);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushSave(); });
+
+/* Asennettava sovellus (PWA): toimii, kun ohjelma avataan verkkosivulta */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+</script>
+</body>
+</html>

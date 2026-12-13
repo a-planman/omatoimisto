@@ -1,0 +1,20 @@
+OmaDia - muutosloki
+DiKi ry, dikiry.fi · tuki.diki2026@gmail.com
+
+Versio 1.1 (13.12.2026)
+- Ohjelman voi asentaa tablettiin tai puhelimeen sovellukseksi, kun se on julkaistu verkkosivulla (PWA). Asennettu ohjelma toimii ilman verkkoyhteyttä.
+- Esitys tallentuu heti, kun ohjelma suljetaan tai siirtyy taustalle.
+- Ohjeeseen lisätty asennus tablettiin ja Lataukset-kansion sijainti tabletissa.
+- Ohjeesta tehty PDF-versio (Ohje_OmaDia.pdf).
+- Muutosloki nimetty MUUTOKSET.txt-tiedostoksi muiden ohjelmien tapaan.
+
+Versio 1.0 (13.12.2026)
+- Ensimmäinen versio.
+- Neljä dia-asettelua: otsikkodia, otsikko ja teksti, otsikko ja kuva, teksti ja kuva.
+- Teksti kirjoitetaan suoraan diaan. Luettelomerkit päälle tai pois, tekstin koko viidellä portaalla.
+- Kuvat laitteelta (myös vetämällä). Suuret kuvat pienennetään automaattisesti.
+- Dialista: uusi dia, monista, poista, siirrä ylös ja alas.
+- Viisi väriteemaa.
+- Esitystila koko näytöllä (napautus, nuolinäppäimet, Esc).
+- Tulostus: yksi dia vaakasivulle, myös PDF-tallennus tulostusikkunan kautta.
+- Kumoa ja tee uudelleen, automaattinen tallennus selaimeen, tallennus ja avaus tiedostona (.json).
