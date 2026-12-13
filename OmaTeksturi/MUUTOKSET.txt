@@ -1,0 +1,28 @@
+OmaTeksturi - muutosloki
+DiKi ry, dikiry.fi
+
+Versio 1.2 (13.12.2026)
+- Uusi ulkoasu OmaToimisto-ohjelmien (OmaDia) mallin mukaan: yläpalkki, työkalurivi, paperialue ja alareunan tilarivi.
+- Napit pysyvät ylhäällä, ja vain tekstialue vierii, vaikka teksti olisi pitkä.
+- Ohjeet ja Asetukset avautuvat ikkunaan, jonka saa suljettua samasta napista tai ✕ Sulje -napista.
+- Asetuksiin lisätty nappien tekstin koko (Pieni–Erittäin suuri) ja Poista kaikki tiedot tästä laitteesta.
+- Uusi ja Avaa kysyvät vahvistuksen ennen kuin ruudulla oleva teksti korvataan.
+- Ilmoitukset näkyvät hetken alareunassa. Sanamäärä näkyy tilarivillä.
+- Ohjelman voi asentaa tablettiin tai puhelimeen sovellukseksi, kun se on julkaistu verkkosivulla (PWA). Asennettu ohjelma toimii ilman verkkoyhteyttä.
+- Teksti tallentuu heti, kun ohjelma suljetaan tai siirtyy taustalle.
+- Ohjeeseen lisätty asennus tablettiin, tallennuspaikka (Lataukset), tieto siitä, ettei kuvan poistoa voi perua, ja ohjeiden ja asetusten sulkeminen.
+- Tumma tila poistettu, jotta ulkoasu on sama kuin muissa OmaToimisto-ohjelmissa.
+- Aiemmin tallennettu teksti ja Asetukset-valinnat säilyvät.
+
+Versio 1.1 (8.12.2026)
+- Asetuksiin uusi valinta "Pikanäppäimet painikkeissa" (oletuksena pois päältä). Macissa näkyy Cmd, muissa Ctrl. Tee uudelleen -painikkeen pikanäppäin on Macissa Cmd+Shift+Z.
+- Painikkeiden vihjetekstit (tooltipit) näyttävät oikean pikanäppäimen Macissa.
+- Ohjeen alkuun lisätty lyhyt kuvaus ohjelman tarkoituksesta.
+- Ohjeeseen lisätty kohta Asetuksista. Etsi ja korvaa -kohtaan lisätty maininta, että toiminto otetaan käyttöön Asetuksista.
+- Aiemmin tehdyt Asetukset-valinnat säilyvät.
+
+Versio 1.0 (8.12.2026)
+- Ensimmäinen versionumeroitu julkaisu.
+- Versionumero näkyy ohjelman nimen vieressä, ohjeen alussa ja tallennettujen asiakirjojen generator-tiedoissa.
+- Ohjeeseen lisätty käynnistysohje ja ohje virheilmoituksen tekemiseen (versionumero).
+- Ohjeesta tehty PDF-versio (Ohje_OmaTeksturi.pdf), jonka sisältö on sama kuin ohjelman Ohje-painikkeen.

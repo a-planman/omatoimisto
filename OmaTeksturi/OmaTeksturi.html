@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>OmaTeksturi</title>
+<meta name="description" content="OmaTeksturi (DiKi ry) on selaimessa toimiva tekstinkäsittelyohjelma koulutuskäyttöön ja aloittelijoille.">
+<meta name="theme-color" content="#1f5fa8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --fs:17px;
+  --bg:#f4f6f8; --panel:#ffffff; --line:#c9d1d9; --line2:#e3e8ed;
+  --ink:#1d2733; --muted:#5b6774; --accent:#1f5fa8; --accent-soft:#e3eefb;
+  --bad:#c62828; --head:#eef1f4; --hl:#e3b04b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;font-size:var(--fs);color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+[hidden]{display:none!important}
+
+/* Yläpalkki */
+.top{display:flex;align-items:center;gap:.5em;padding:.45em .7em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.2em;margin-right:auto;white-space:nowrap}
+.brand small{font-weight:400;font-size:.6em;color:var(--muted);margin-left:.35em}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:.45em;padding:.4em .75em;min-height:2.4em;display:inline-flex;align-items:center;gap:.35em;white-space:nowrap}
+.btn:hover{background:var(--accent-soft)}
+.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.danger{color:var(--bad);border-color:#e3b4b4}
+.btn:disabled{opacity:.4;cursor:default}
+.btn .ico{font-size:1.05em;line-height:1}
+.btn .sc{font-size:.72em;opacity:.7;font-weight:400}
+svg.i{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Työkalurivit */
+.tools{display:flex;align-items:center;gap:.35em;padding:.4em .7em;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:0 .25em}
+.grp{display:contents}
+.tools .btn{min-width:2.6em;justify-content:center;padding:.4em .6em}
+.tools .tip{color:var(--muted);font-size:.9em;margin-right:.3em}
+.sel{min-height:2.4em;border:1px solid var(--line);border-radius:.45em;background:var(--panel);padding:0 .5em}
+.tools input[type=text]{min-height:2.4em;padding:.3em .5em;border:1px solid var(--line);border-radius:.45em;min-width:9em;flex:1 1 9em}
+
+/* Työtila: asiakirjan nimi ja paperi */
+.main{flex:1;min-height:0;overflow-y:auto;padding:1em .8em 2em}
+.page{max-width:52em;margin:0 auto}
+.namerow{display:flex;gap:.6em;align-items:center;margin:0 0 .7em;flex-wrap:wrap}
+.namerow label{font-weight:700}
+.namerow input{flex:1;min-width:12em;padding:.45em .6em;border:1px solid var(--line);border-radius:.45em;background:#fff}
+.edwrap{position:relative;border:3px solid transparent;border-radius:.6em}
+.edwrap:focus-within{border-color:var(--hl)}
+#ed{display:flow-root;min-height:60vh;padding:2em 2.2em;background:#fff;color:#1f1f1f;box-shadow:0 4px 18px rgba(0,0,0,.14);border-radius:.3em;font:16px/1.5 Arial,Helvetica,sans-serif;outline:none}
+#ed:empty::before{content:attr(data-ph);opacity:.5}
+#ed h1{font-size:1.9em;margin:.4em 0;line-height:1.2}
+#ed h2{font-size:1.45em;margin:.4em 0;line-height:1.2}
+#ed img{max-width:100%;height:auto;cursor:grab;touch-action:none;-webkit-user-drag:none}
+#ov{position:absolute;pointer-events:none;border:2px solid var(--hl);z-index:5}
+#ov .h{position:absolute;display:block;width:18px;height:18px;background:var(--hl);border:2px solid #fff;border-radius:4px;pointer-events:auto;touch-action:none}
+.h[data-p=nw]{left:-11px;top:-11px;cursor:nwse-resize}
+.h[data-p=ne]{right:-11px;top:-11px;cursor:nesw-resize}
+.h[data-p=sw]{left:-11px;bottom:-11px;cursor:nesw-resize}
+.h[data-p=se]{right:-11px;bottom:-11px;cursor:nwse-resize}
+#mark{position:absolute;width:3px;background:var(--accent);pointer-events:none;z-index:6}
+
+/* Tilarivi */
+.msg{display:flex;gap:1em;align-items:center;padding:.25em .8em;min-height:1.7em;font-size:.88em;color:var(--muted);background:var(--panel);border-top:1px solid var(--line)}
+.msg #hint{flex:1;min-width:0}
+.msg #count{white-space:nowrap}
+
+/* Paneelit (ohjeet, asetukset, kysymykset) */
+.panel{position:fixed;inset:var(--toph,0px) 0 0 0;background:rgba(20,30,40,.35);display:none;z-index:20;align-items:flex-start;justify-content:center;padding:1em .6em;overflow:auto}
+.panel.open{display:flex}
+.card{background:#fff;border-radius:.7em;box-shadow:0 8px 30px rgba(0,0,0,.25);width:min(100%,52em);padding:1em 1.2em 1.2em;position:relative}
+.card h2{margin:.1em 0 .6em;font-size:1.3em}
+.card h3{margin:1.2em 0 .3em;font-size:1.05em}
+.card p,.card li{line-height:1.5}
+.card .close{position:absolute;top:.6em;right:.6em}
+.card a{color:var(--accent)}
+.row{display:flex;gap:.6em;align-items:center;flex-wrap:wrap;margin:.5em 0}
+.row>label{min-width:9em}
+.row input[type=text]{padding:.45em .5em;border:1px solid var(--line);border-radius:.4em;min-width:12em;flex:1}
+.chk{display:flex;align-items:center;gap:.6em;margin:.35em 0;padding:.35em .2em;cursor:pointer}
+.chk input{width:1.3em;height:1.3em;margin:0;accent-color:var(--accent)}
+kbd{background:var(--head);border:1px solid var(--line);border-radius:.3em;padding:0 .3em;font-size:.9em}
+#dlg{inset:0;z-index:30}
+
+/* Ilmoitus */
+.toast{position:fixed;left:50%;bottom:3.5em;transform:translateX(-50%);background:#22303d;color:#fff;padding:.6em 1.1em;border-radius:.5em;z-index:70;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
+.toast.show{opacity:1}
+
+@media print{
+  html,body{height:auto;overflow:visible;display:block;background:#fff}
+  .top,.tools,.namerow,.msg,.panel,.toast,#ov,#mark{display:none!important}
+  .main{overflow:visible;padding:0}
+  .page{max-width:none}
+  .edwrap{border:0}
+  #ed{box-shadow:none;padding:0;min-height:0}
+}
+@media (max-width:700px){ .main{padding:.6em .4em 1.5em} #ed{padding:1.2em 1em} }
+@media (max-width:440px){ .btn .lbl{display:none} .brand{font-size:1.05em} }
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+<symbol id="i-al" viewBox="0 0 24 24"><path d="M3 6h18M3 12h12M3 18h16"/></symbol>
+<symbol id="i-ac" viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M5 18h14"/></symbol>
+<symbol id="i-ar" viewBox="0 0 24 24"><path d="M3 6h18M9 12h12M5 18h16"/></symbol>
+<symbol id="i-ul" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="i-ol" viewBox="0 0 24 24"><path d="M10 6h11M10 12h11M10 18h11M3 5h2v4M3 15h3l-3 4h3"/></symbol>
+</svg>
+
+<div class="top">
+  <div class="brand">OmaTeksturi<small id="ver"></small></div>
+  <button class="btn" id="bNew" title="Aloita uusi asiakirja"><span class="ico">📄</span><span class="lbl">Uusi</span></button>
+  <button class="btn" id="bOpen" title="Avaa tiedosto"><span class="ico">📂</span><span class="lbl">Avaa</span></button>
+  <button class="btn primary" id="bSave" title="Tallenna tiedostoon (Ctrl+S)"><span class="ico">💾</span><span class="lbl">Tallenna</span><small class="sc" data-f="keys" data-w="Ctrl+S" data-m="Cmd+S"></small></button>
+  <button class="btn" id="bPrint" data-f="print" title="Tulosta (Ctrl+P)"><span class="ico">🖨️</span><span class="lbl">Tulosta</span><small class="sc" data-f="keys" data-w="Ctrl+P" data-m="Cmd+P"></small></button>
+  <button class="btn" id="bFind" data-f="find" title="Etsi ja korvaa tekstiä"><span class="ico">🔍</span><span class="lbl">Etsi ja korvaa</span></button>
+  <button class="btn" id="bHelp"><span class="ico">❓</span><span class="lbl">Ohjeet</span></button>
+  <button class="btn" id="bSet"><span class="ico">⚙️</span><span class="lbl">Asetukset</span></button>
+</div>
+
+<div class="tools" id="fmtRow">
+  <button class="btn" id="undo" title="Kumoa (Ctrl+Z)">↶ <span class="lbl">Kumoa</span><small class="sc" data-f="keys" data-w="Ctrl+Z" data-m="Cmd+Z"></small></button>
+  <button class="btn" id="redo" title="Tee uudelleen (Ctrl+Y)">↷ <span class="lbl">Uudelleen</span><small class="sc" data-f="keys" data-w="Ctrl+Y" data-m="Cmd+Shift+Z"></small></button>
+  <span class="sep"></span>
+  <button class="btn" data-cmd="bold" title="Lihavoi (Ctrl+B)"><b>B</b></button>
+  <button class="btn" data-cmd="italic" title="Kursivoi (Ctrl+I)"><i style="font-family:Georgia,serif">I</i></button>
+  <button class="btn" data-cmd="underline" title="Alleviivaa (Ctrl+U)"><u>U</u></button>
+  <span class="sep"></span>
+  <button class="btn" id="dec" title="Pienennä tekstiä">A−</button>
+  <button class="btn" id="inc" title="Suurenna tekstiä">A+</button>
+  <span class="grp" data-f="head"><span class="sep"></span>
+    <select class="sel" id="blk" title="Otsikkotyyli" aria-label="Otsikkotyyli"><option value="div">Leipäteksti</option><option value="h1">Otsikko</option><option value="h2">Alaotsikko</option></select>
+  </span>
+  <span class="grp" data-f="align"><span class="sep"></span>
+    <button class="btn" data-cmd="justifyLeft" title="Tasaa vasemmalle"><svg class="i"><use href="#i-al"/></svg></button>
+    <button class="btn" data-cmd="justifyCenter" title="Keskitä"><svg class="i"><use href="#i-ac"/></svg></button>
+    <button class="btn" data-cmd="justifyRight" title="Tasaa oikealle"><svg class="i"><use href="#i-ar"/></svg></button>
+  </span>
+  <span class="grp" data-f="lists"><span class="sep"></span>
+    <button class="btn" data-cmd="insertUnorderedList" title="Luettelo (napauta uudelleen poistaaksesi)"><svg class="i"><use href="#i-ul"/></svg><span class="lbl">Luettelo</span></button>
+    <button class="btn" data-cmd="insertOrderedList" title="Numeroitu luettelo (napauta uudelleen poistaaksesi)"><svg class="i"><use href="#i-ol"/></svg><span class="lbl">Numeroitu</span></button>
+  </span>
+  <span class="grp" data-f="edit"><span class="sep"></span>
+    <button class="btn" id="bCut" title="Leikkaa (Ctrl+X)">✂️ <span class="lbl">Leikkaa</span><small class="sc" data-f="keys" data-w="Ctrl+X" data-m="Cmd+X"></small></button>
+    <button class="btn" id="bCopy" title="Kopioi (Ctrl+C)">⧉ <span class="lbl">Kopioi</span><small class="sc" data-f="keys" data-w="Ctrl+C" data-m="Cmd+C"></small></button>
+    <button class="btn" id="bPaste" title="Liitä (Ctrl+V)">📋 <span class="lbl">Liitä</span><small class="sc" data-f="keys" data-w="Ctrl+V" data-m="Cmd+V"></small></button>
+  </span>
+  <span class="grp" data-f="img"><span class="sep"></span>
+    <button class="btn" id="bImg" title="Lisää kuva laitteelta">🖼 <span class="lbl">Kuva</span></button>
+  </span>
+</div>
+
+<div class="tools" id="findPanel" hidden>
+  <input type="text" id="fq" placeholder="Etsi" aria-label="Etsi">
+  <input type="text" id="fr" placeholder="Korvaa tällä" aria-label="Korvaa tällä">
+  <button class="btn" id="fNext">Etsi seuraava</button>
+  <button class="btn" id="fRep">Korvaa</button>
+  <button class="btn" id="fAll">Korvaa kaikki</button>
+</div>
+
+<div class="tools" id="imgRow" hidden>
+  <span class="tip">Kuva valittuna: vedä kulmista kokoa, vedä kuvaa siirtääksesi.</span>
+  <button class="btn" data-m="inline">Merkkinä tekstissä</button>
+  <button class="btn" data-m="left">Kierto: kuva vasemmalla</button>
+  <button class="btn" data-m="right">Kierto: kuva oikealla</button>
+  <span class="sep"></span>
+  <button class="btn danger" id="imgDel">🗑 Poista kuva</button>
+</div>
+
+<div class="main" id="main"><div class="page">
+  <div class="namerow">
+    <label for="name">Asiakirjan nimi</label>
+    <input id="name" type="text" value="OmaTeksturi-asiakirja">
+  </div>
+  <div class="edwrap"><div id="ed" contenteditable="true" spellcheck="true" lang="fi" data-ph="Kirjoita tähän..."></div><div id="ov" hidden><i class="h" data-p="nw"></i><i class="h" data-p="ne"></i><i class="h" data-p="sw"></i><i class="h" data-p="se"></i></div><div id="mark" hidden></div></div>
+</div></div>
+<div class="msg"><span id="hint">Valitse teksti ja käytä muotoilua. Ilman valintaa muotoilu koskee seuraavaksi kirjoitettavaa tekstiä.<span id="keyhint" data-f="keys"></span></span><span id="count" data-f="count"></span></div>
+
+<!-- Ohjeet -->
+<div class="panel" id="helpPanel"><div class="card">
+  <button class="btn close" data-close="helpPanel">✕ Sulje</button>
+  <h2>Ohjeet – OmaTeksturi <span class="vtxt"></span></h2>
+  <p><b>OmaTeksturi</b> on helppo tekstinkäsittelyohjelma kirjoittamisen ja tekstinkäsittelyn alkeiden harjoitteluun. Toimintoja voi ottaa käyttöön vähitellen, jolloin ohjelma kasvaa oppitunti kerrallaan.</p>
+  <p>Ohjelma ei tarvitse asennusta eikä verkkoyhteyttä. Käynnistät sen avaamalla tiedoston OmaTeksturi.html. Jos sait ohjelman zip-pakettina, pura paketti ensin kansioksi.</p>
+
+  <h3>Tabletti ja puhelin</h3>
+  <ul>
+    <li>Jos ohjelma on julkaistu verkkosivulla, voit asentaa sen laitteeseen. Avaa sivu Chromessa, napauta oikean yläkulman valikkoa <b>⋮</b> ja valitse <b>Asenna sovellus</b> tai <b>Lisää aloitusnäytölle</b>.</li>
+    <li>Asennuksen jälkeen OmaTeksturi avautuu aloitusnäytön kuvakkeesta ja toimii myös ilman verkkoyhteyttä.</li>
+  </ul>
+
+  <h3>Kirjoittaminen ja muotoilu</h3>
+  <ul>
+    <li>Kirjoita tekstiä valkoiselle paperialueelle. Napit pysyvät ylhäällä, vaikka teksti olisi pitkä.</li>
+    <li>Valitse teksti ja napauta <b>B</b> (lihavointi), <b><i>I</i></b> (kursivointi) tai <b><u>U</u></b> (alleviivaus). Ilman valintaa muotoilu koskee seuraavaksi kirjoitettavaa tekstiä.</li>
+    <li><b>A−</b> ja <b>A+</b> pienentävät ja suurentavat tekstiä viidellä portaalla.</li>
+    <li>Otsikkotyylillä tehdään otsikot: valitse <b>Otsikko</b> tai <b>Alaotsikko</b>. <b>Leipäteksti</b> palauttaa tavallisen tekstin.</li>
+    <li>Tasausnapit tasaavat kappaleen vasemmalle, keskelle tai oikealle.</li>
+    <li><b>Luettelo</b> ja <b>Numeroitu</b> tekevät listan. Napauta nappia uudelleen, niin lista poistuu.</li>
+    <li><b>↶ Kumoa</b> peruu edellisen muutoksen ja <b>↷ Uudelleen</b> palauttaa sen.</li>
+  </ul>
+
+  <h3>Leikkaa, kopioi ja liitä</h3>
+  <ul>
+    <li><b>Leikkaa</b>, <b>Kopioi</b> ja <b>Liitä</b> siirtävät tekstiä. Pikanäppäimet ovat <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd> ja <kbd>Ctrl</kbd>+<kbd>V</kbd> (Macissa <kbd>Cmd</kbd>).</li>
+    <li>Liitetty teksti tulee ilman alkuperäistä muotoilua.</li>
+    <li>Tabletti voi kysyä lupaa leikepöydän käyttöön, kun liität ensimmäisen kerran. Salli se.</li>
+  </ul>
+
+  <h3>Kuvat</h3>
+  <ul>
+    <li><b>🖼 Kuva</b> lisää kuvan laitteelta. Voit myös vetää kuvatiedoston tekstiin tai liittää kuvan.</li>
+    <li>Napauta kuvaa, niin se valitaan. Kulmista muutat kokoa, ja vetämällä siirrät kuvan toiseen kohtaan.</li>
+    <li><b>Merkkinä tekstissä</b>: kuva käyttäytyy kuin kirjain. <b>Kierto</b>: kuva on tekstin vasemmassa tai oikeassa reunassa, ja teksti kiertää sen.</li>
+    <li><b>🗑 Poista kuva</b> poistaa valitun kuvan. Poistoa ei voi perua Kumoa-napilla.</li>
+  </ul>
+
+  <h3>Etsi ja korvaa</h3>
+  <p><b>🔍 Etsi ja korvaa</b> löytää ja vaihtaa sanoja. Nappi otetaan käyttöön Asetuksista. Sanojen ja merkkien määrä näkyy alareunan tilarivillä.</p>
+
+  <h3>Tallentaminen, avaaminen ja tulostus</h3>
+  <ul>
+    <li>Ohjelma tallentaa työn automaattisesti <b>tämän laitteen selaimeen</b>. Kun avaat ohjelman uudelleen samalla laitteella ja selaimella, teksti on tallella.</li>
+    <li><b>💾 Tallenna</b> tallentaa asiakirjan HTML-tiedostona laitteen <b>Lataukset</b>-kansioon. Tiedoston nimeksi tulee Asiakirjan nimi -kenttään kirjoitettu nimi. Tiedosto aukeaa millä tahansa selaimella. Tabletissa Lataukset-kansio löytyy Tiedostot-sovelluksesta.</li>
+    <li><b>📂 Avaa</b> avaa tallennetun tiedoston (.html tai .txt) uudelleen muokattavaksi. Se korvaa ruudulla olevan tekstin.</li>
+    <li><b>📄 Uusi</b> tyhjentää paperin. Tallenna teksti ensin tiedostoon, jos haluat säilyttää sen.</li>
+    <li><b>🖨️ Tulosta</b> tulostaa pelkän tekstin. Tulostusikkunassa voit valita tulostimen sijaan <b>Tallenna PDF-muodossa</b>.</li>
+  </ul>
+
+  <h3>Asetukset</h3>
+  <p><b>⚙️ Asetukset</b> -napista voit muuttaa ohjelman nappien tekstin kokoa ja valita, mitkä toiminnot näytetään. Jos jokin tässä ohjeessa mainittu nappi puuttuu, ota se käyttöön Asetuksista. Siellä voit myös näyttää pikanäppäimet napeissa ja poistaa kaikki tiedot tästä laitteesta. Valinnat säilyvät tämän selaimen muistissa.</p>
+  <p>Ohjeet ja Asetukset suljetaan samasta napista, jolla ne avattiin, tai <b>✕ Sulje</b>-napista.</p>
+
+  <h3>Tuki</h3>
+  <p>Ohjelma: OmaTeksturi <span class="vtxt"></span> (<span class="vpvm"></span>), DiKi ry, <a href="https://dikiry.fi" target="_blank" rel="noopener">dikiry.fi</a>. Kerro ongelmatilanteissa myös versionumero, joka näkyy ohjelman nimen vieressä.<br>Tuki, virheilmoitukset ja kehitysehdotukset: <a href="mailto:tuki.diki2026@gmail.com"><b>tuki.diki2026@gmail.com</b></a></p>
+</div></div>
+
+<!-- Asetukset -->
+<div class="panel" id="setPanel"><div class="card">
+  <button class="btn close" data-close="setPanel">✕ Sulje</button>
+  <h2>Asetukset</h2>
+  <div class="row"><label>Nappien tekstin koko</label>
+    <span id="fsBtns">
+      <button class="btn" data-fs="15">Pieni</button>
+      <button class="btn" data-fs="17">Normaali</button>
+      <button class="btn" data-fs="20">Suuri</button>
+      <button class="btn" data-fs="23">Erittäin suuri</button>
+    </span>
+  </div>
+  <h3>Näytettävät toiminnot</h3>
+  <p style="margin-top:0">Valitse, mitkä toiminnot näytetään. Näin ohjelma voi kasvaa oppitunti kerrallaan.</p>
+  <div id="featList"></div>
+  <div class="row" style="margin-top:1em"><label>Tiedot</label>
+    <button class="btn danger" id="bWipe">Poista kaikki tiedot tästä laitteesta</button>
+  </div>
+  <p style="color:var(--muted);font-size:.9em">OmaTeksturi <span class="vtxt"></span> · DiKi ry</p>
+</div></div>
+
+<!-- Yleinen kysymysikkuna -->
+<div class="panel" id="dlg"><div class="card" style="width:min(100%,34em)">
+  <h2 id="dlgTitle"></h2>
+  <div id="dlgBody"></div>
+  <div class="row" id="dlgBtns" style="justify-content:flex-end;margin-top:1em"></div>
+</div></div>
+
+<input type="file" id="fImg" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+<input type="file" id="fDoc" accept=".txt,.html,.htm,text/plain,text/html" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var VERSIO='1.2',JULKAISUPVM='13.12.2026'; /* päivitä versio tähän ja tiedostoon sw.js */
+  var $=function(i){return document.getElementById(i);};
+  $('ver').textContent='v'+VERSIO;
+  document.querySelectorAll('.vtxt').forEach(function(e){e.textContent='v'+VERSIO;});
+  document.querySelectorAll('.vpvm').forEach(function(e){e.textContent=JULKAISUPVM;});
+  var isMac=/mac|iphone|ipad|ipod/i.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'');
+  document.querySelectorAll('.sc').forEach(function(s){s.textContent=isMac?s.dataset.m:s.dataset.w;});
+  $('keyhint').textContent=' Pikanäppäimet: '+(isMac?'Cmd':'Ctrl')+' + B, I tai U.';
+  if(isMac)document.querySelectorAll('[title]').forEach(function(x){x.title=x.title.replace('Ctrl+Y','Cmd+Shift+Z').replace(/Ctrl\+/g,'Cmd+');});
+  var ed=$('ed'),nameEl=$('name');
+  var saved=null,dlApi=null,warned=false,hosted=!!(window.claude&&window.claude.use);
+  function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function lsSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
+  function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
+  function say(t,ms){var el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(say.t);say.t=setTimeout(function(){el.classList.remove('show');},ms||3200);}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  /* napit eivät vie kohdistusta tekstistä, jolloin valinta säilyy */
+  document.querySelectorAll('.tools button').forEach(function(b){b.addEventListener('mousedown',function(e){e.preventDefault();});});
+
+  /* valinta ja komennot */
+  document.addEventListener('selectionchange',function(){
+    var s=getSelection();
+    if(s.rangeCount&&ed.contains(s.anchorNode))saved=s.getRangeAt(0).cloneRange();
+    refresh();
+  });
+  function restore(){
+    ed.focus({preventScroll:true});
+    if(saved){var s=getSelection();s.removeAllRanges();s.addRange(saved);}
+  }
+  function cmd(n,v){restore();document.execCommand(n,false,v||null);refresh();}
+  var cmdBtns=document.querySelectorAll('[data-cmd]'),blk=$('blk');
+  function size(){var v=parseInt(document.queryCommandValue('fontSize'),10);return(v>=1&&v<=5)?v:3;}
+  function refresh(){
+    var s=getSelection();
+    if(!(s.rangeCount&&ed.contains(s.anchorNode)))return;
+    cmdBtns.forEach(function(b){
+      var on=false;try{on=document.queryCommandState(b.dataset.cmd);}catch(e){}
+      b.classList.toggle('on',on);
+    });
+    try{
+      var v=String(document.queryCommandValue('formatBlock')).toLowerCase();
+      blk.value=(v==='h1'||v==='heading 1')?'h1':(v==='h2'||v==='heading 2')?'h2':'div';
+    }catch(e){}
+  }
+  cmdBtns.forEach(function(b){b.addEventListener('click',function(){cmd(b.dataset.cmd);});});
+  function step(d){restore();var n=Math.max(1,Math.min(5,size()+d));document.execCommand('fontSize',false,String(n));say('Tekstin koko '+n+'/5',1400);}
+  $('inc').onclick=function(){step(1);};
+  $('dec').onclick=function(){step(-1);};
+  blk.onchange=function(){cmd('formatBlock','<'+blk.value+'>');};
+  $('undo').onclick=function(){cmd('undo');};
+  $('redo').onclick=function(){cmd('redo');};
+  $('bCut').onclick=function(){cmd('cut');};
+  $('bCopy').onclick=function(){cmd('copy');say('Kopioitu',1400);};
+  $('bPaste').onclick=function(){
+    restore();
+    if(navigator.clipboard&&navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(t){restore();document.execCommand('insertText',false,t);})
+        .catch(function(){say('Liittäminen ei onnistunut napista. Paina tekstiä pitkään ja valitse Liitä, tai käytä pikanäppäintä Ctrl+V.',5000);});
+    }else say('Käytä liittämiseen pikanäppäintä Ctrl+V.');
+  };
+  ed.addEventListener('paste',function(e){
+    var cd=e.clipboardData;if(!cd)return;
+    e.preventDefault();
+    var f=cd.files&&cd.files[0];
+    if(f&&f.type.indexOf('image/')===0){readPic(f);return;}
+    var t=cd.getData('text/plain');
+    if(t)document.execCommand('insertText',false,t);
+  });
+
+  /* sanojen määrä ja automaattinen tallennus */
+  function count(){
+    var t=ed.innerText.replace(/\s+/g,' ').trim();
+    $('count').textContent='Sanoja: '+(t?t.split(' ').length:0)+' · Merkkejä: '+t.length;
+  }
+  var AK='te:auto',aT;
+  function autosave(){
+    clearTimeout(aT);
+    aT=setTimeout(function(){
+      if(!lsSet(AK,JSON.stringify({n:nameEl.value,h:ed.innerHTML}))&&!warned){
+        warned=true;say('Teksti on liian suuri selaimen muistiin. Tallenna se tiedostoon 💾-napilla.',6000);
+      }
+    },800);
+  }
+  nameEl.addEventListener('input',autosave);
+  /* tallenna heti, kun sivu siirtyy taustalle tai suljetaan (esim. tabletissa sovelluksen vaihto) */
+  function flush(){if(aT){clearTimeout(aT);aT=null;lsSet(AK,JSON.stringify({n:nameEl.value,h:ed.innerHTML}));}}
+  addEventListener('pagehide',flush);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flush();});
+
+  /* kuvat: kahvat, koko ja sijoittelu */
+  var ov=$('ov'),mark=$('mark'),imgRow=$('imgRow'),wrap=ed.parentNode,cur=null,drag=null;
+  function mode(i){return i.dataset.mode||'inline';}
+  function apply(i,m){
+    i.dataset.mode=m;
+    i.style.float=m==='left'?'left':m==='right'?'right':'none';
+    i.style.margin=m==='left'?'4px 16px 8px 0':m==='right'?'4px 0 8px 16px':'0';
+  }
+  function sync(){imgRow.querySelectorAll('[data-m]').forEach(function(b){b.classList.toggle('on',!!cur&&mode(cur)===b.dataset.m);});}
+  function place(){
+    if(!cur)return;
+    if(!cur.isConnected){deselect();return;}
+    var r=cur.getBoundingClientRect(),w=wrap.getBoundingClientRect();
+    ov.style.left=(r.left-w.left-wrap.clientLeft)+'px';ov.style.top=(r.top-w.top-wrap.clientTop)+'px';
+    ov.style.width=r.width+'px';ov.style.height=r.height+'px';
+  }
+  function select(i){
+    cur=i;ed.focus({preventScroll:true});
+    var s=getSelection(),r=document.createRange();r.setStartAfter(i);r.collapse(true);s.removeAllRanges();s.addRange(r);
+    ov.hidden=false;imgRow.hidden=false;sync();place();setTopH();
+  }
+  function deselect(){if(!cur&&imgRow.hidden)return;cur=null;ov.hidden=true;imgRow.hidden=true;mark.hidden=true;setTopH();}
+  function caretAt(x,y){
+    if(document.caretRangeFromPoint)return document.caretRangeFromPoint(x,y);
+    if(document.caretPositionFromPoint){var p=document.caretPositionFromPoint(x,y);if(!p)return null;var r=document.createRange();r.setStart(p.offsetNode,p.offset);r.collapse(true);return r;}
+    return null;
+  }
+  function showMark(x,y){
+    var rg=caretAt(x,y);
+    if(!rg||!ed.contains(rg.startContainer)){mark.hidden=true;return;}
+    var rc=rg.getClientRects()[0]||(rg.startContainer.nodeType===1?rg.startContainer.getBoundingClientRect():null);
+    if(!rc){mark.hidden=true;return;}
+    var w=wrap.getBoundingClientRect();
+    mark.style.left=(rc.left-w.left-wrap.clientLeft)+'px';mark.style.top=(rc.top-w.top-wrap.clientTop)+'px';
+    mark.style.height=Math.max(rc.height,18)+'px';mark.hidden=false;
+  }
+  function insertPic(src){
+    var t=new Image();
+    t.onload=function(){
+      restore();
+      document.execCommand('insertImage',false,src);
+      var i=null;
+      ed.querySelectorAll('img').forEach(function(x){if(!x.dataset.mode&&x.getAttribute('src')===src)i=x;});
+      if(!i)return;
+      i.draggable=false;
+      i.style.width=Math.min(t.naturalWidth,320,ed.clientWidth-48)+'px';i.style.height='auto';
+      apply(i,'inline');select(i);
+      say('Kuva lisätty. Vedä kulmista kokoa, vedä kuvaa siirtääksesi.');
+    };
+    t.src=src;
+  }
+  function readPic(f){
+    if(!/^image[/](png|jpeg|gif|webp)$/.test(f.type)){say('Tuetut kuvamuodot: PNG, JPEG, GIF ja WebP.');return;}
+    var r=new FileReader();r.onload=function(){insertPic(r.result);};r.readAsDataURL(f);
+  }
+  $('bImg').onclick=function(){$('fImg').click();};
+  $('fImg').onchange=function(){if(this.files[0])readPic(this.files[0]);this.value='';};
+  ed.addEventListener('dragover',function(e){
+    if(e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types,'Files')>-1)e.preventDefault();
+  });
+  ed.addEventListener('drop',function(e){
+    var f=e.dataTransfer&&e.dataTransfer.files[0];
+    if(f&&f.type.indexOf('image/')===0){
+      e.preventDefault();
+      var rg=caretAt(e.clientX,e.clientY);
+      if(rg){var s=getSelection();s.removeAllRanges();s.addRange(rg);saved=rg.cloneRange();}
+      readPic(f);
+    }
+  });
+  ed.addEventListener('dragstart',function(e){if(e.target.tagName==='IMG')e.preventDefault();});
+  ed.addEventListener('pointerdown',function(e){
+    if(e.target.tagName!=='IMG')return;
+    e.preventDefault();select(e.target);
+    drag={i:e.target,x:e.clientX,y:e.clientY,on:false};
+  });
+  document.addEventListener('pointermove',function(e){
+    if(!drag)return;
+    if(!drag.on&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+    drag.on=true;drag.i.style.opacity='.45';showMark(e.clientX,e.clientY);
+  });
+  document.addEventListener('pointercancel',function(){if(drag){drag.i.style.opacity='';drag=null;mark.hidden=true;}});
+  document.addEventListener('pointerup',function(e){
+    if(!drag)return;
+    var d=drag;drag=null;mark.hidden=true;d.i.style.opacity='';
+    if(!d.on)return;
+    var rg=caretAt(e.clientX,e.clientY);
+    if(rg&&ed.contains(rg.startContainer)&&!d.i.contains(rg.startContainer)){
+      if(mode(d.i)!=='inline'){var b=ed.getBoundingClientRect();apply(d.i,e.clientX<b.left+b.width/2?'left':'right');}
+      rg.insertNode(d.i);
+    }
+    select(d.i);
+  });
+  document.addEventListener('pointerdown',function(e){
+    if(!cur)return;
+    var t=e.target;
+    if(t===cur||(t.closest&&(t.closest('#ov')||t.closest('#imgRow'))))return;
+    deselect();
+  });
+  ov.querySelectorAll('.h').forEach(function(h){
+    h.addEventListener('pointerdown',function(e){
+      if(!cur)return;
+      e.preventDefault();e.stopPropagation();h.setPointerCapture(e.pointerId);
+      var sx=e.clientX,w0=cur.getBoundingClientRect().width,left=h.dataset.p.indexOf('w')>-1;
+      function mv(ev){
+        var dx=ev.clientX-sx;if(left)dx=-dx;
+        cur.style.width=Math.max(40,Math.min(ed.clientWidth-48,w0+dx))+'px';cur.style.height='auto';place();
+      }
+      function up(){h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);}
+      h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);
+    });
+  });
+  imgRow.querySelectorAll('[data-m]').forEach(function(b){
+    b.addEventListener('mousedown',function(e){e.preventDefault();});
+    b.onclick=function(){if(!cur)return;apply(cur,b.dataset.m);sync();place();};
+  });
+  $('imgDel').onclick=function(){if(!cur)return;var i=cur;deselect();i.remove();ed.focus();say('Kuva poistettu');};
+  ed.addEventListener('keydown',function(e){
+    if(!cur)return;
+    if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();var i=cur;deselect();i.remove();return;}
+    if(e.key.length===1||e.key==='Enter')deselect();
+  });
+  function onChange(){place();autosave();count();}
+  new MutationObserver(onChange).observe(ed,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','data-mode','size']});
+  if(window.ResizeObserver)new ResizeObserver(place).observe(ed);
+  ed.addEventListener('load',place,true);
+  addEventListener('resize',function(){place();setTopH();});
+
+  /* siivous: vain sallitut elementit */
+  var OK={B:1,STRONG:1,I:1,EM:1,U:1,FONT:1,UL:1,OL:1,LI:1,IMG:1,BR:1,DIV:1,P:1,SPAN:1,H1:1,H2:1};
+  var DROP={SCRIPT:1,STYLE:1,IFRAME:1,OBJECT:1,EMBED:1,SVG:1,MATH:1,TEMPLATE:1,NOSCRIPT:1,TITLE:1,HEAD:1,LINK:1,META:1,FRAME:1,FRAMESET:1,APPLET:1,AUDIO:1,VIDEO:1,CANVAS:1,FORM:1,TEXTAREA:1,SELECT:1,BUTTON:1,INPUT:1};
+  var BLOCK={H3:1,H4:1,H5:1,H6:1,SECTION:1,MAIN:1,ARTICLE:1,HEADER:1,FOOTER:1,ASIDE:1,NAV:1,BLOCKQUOTE:1,PRE:1,TABLE:1,TR:1};
+  function cleanInto(src,out){
+    Array.prototype.forEach.call(src.childNodes,function(n){
+      if(n.nodeType===3){out.appendChild(document.createTextNode(n.nodeValue));return;}
+      if(n.nodeType!==1)return;
+      var t=n.tagName.toUpperCase();
+      if(DROP[t])return;
+      if(!OK[t]){cleanInto(n,out);if(BLOCK[t])out.appendChild(document.createElement('br'));return;}
+      var e=document.createElement(t.toLowerCase());
+      if(t==='FONT'){var s=n.getAttribute('size')||'';if(/^[1-7]$/.test(s))e.setAttribute('size',s);}
+      if(t==='IMG'){
+        var u=n.getAttribute('src')||'';
+        if(!/^data:image[/](png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(u))return;
+        e.setAttribute('src',u);e.setAttribute('alt','');
+        var m=n.getAttribute('data-mode');
+        apply(e,(m==='left'||m==='right')?m:'inline');
+        var w=(n.getAttribute('style')||'').match(/width:[ ]*([0-9]{1,4}([.][0-9]+)?)px/);
+        if(w){e.style.width=w[1]+'px';e.style.height='auto';}
+      }else{
+        var al=((n.getAttribute('style')||'').match(/text-align:[ ]*(left|center|right)/)||[])[1]||n.getAttribute('align');
+        if(al==='left'||al==='center'||al==='right')e.style.textAlign=al;
+        cleanInto(n,e);
+      }
+      out.appendChild(e);
+    });
+  }
+  function parseDoc(h){
+    var d=new DOMParser().parseFromString(h,'text/html'),f=document.createDocumentFragment();
+    cleanInto(d.body,f);
+    return {title:(d.title||'').trim().slice(0,120),frag:f};
+  }
+  function setNodes(f){deselect();ed.replaceChildren(f);}
+  function setContent(h){setNodes(parseDoc(h).frag);}
+  function buildHtml(){
+    var tmp=document.createElement('div');cleanInto(ed,tmp);
+    var title=nameEl.value.trim()||'OmaTeksturi-asiakirja';
+    return `<!DOCTYPE html>
+<html lang='fi'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<meta name='generator' content='OmaTeksturi ${VERSIO}'>
+<title>${esc(title)}</title>
+<style>
+body{margin:0;padding:2rem 1rem;background:#fff;color:#1f1f1f;font:16px/1.5 Arial,Helvetica,sans-serif}
+#doc{display:flow-root;max-width:800px;margin:0 auto}
+h1{font-size:1.9em;margin:.4em 0;line-height:1.2}
+h2{font-size:1.45em;margin:.4em 0;line-height:1.2}
+img{max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<div id='doc'>${tmp.innerHTML}</div>
+</body>
+</html>
+`;
+  }
+
+  /* tiedosto: uusi, avaa, tallenna, tulosta */
+  function fileName(){
+    return (nameEl.value.trim()||'OmaTeksturi-asiakirja').replace(/[/:*?"<>|]/g,'').split(String.fromCharCode(92)).join('').trim()||'asiakirja';
+  }
+  function save(){
+    deselect();
+    if(!dlApi){
+      if(!hosted){
+        var u=URL.createObjectURL(new Blob([buildHtml()],{type:'text/html'})),a=document.createElement('a');
+        a.href=u;a.download=fileName()+'.html';document.body.appendChild(a);a.click();a.remove();
+        setTimeout(function(){URL.revokeObjectURL(u);},2000);
+        say('Tallennettu: '+fileName()+'.html (Lataukset-kansio)',4000);return;
+      }
+      say('Tiedoston lataus ei ole käytettävissä tässä näkymässä. Työ on tallennettu selaimen muistiin.',5000);autosave();return;
+    }
+    var n=fileName();
+    dlApi.save({filename:n+'.html',data:buildHtml()}).then(function(){
+      say('Tallennettu: '+n+'.html');
+    }).catch(function(e){
+      var c=e&&e.code;
+      say(c==='declined'?'Tallennus peruttu.':c==='host_unavailable'?'Tiedoston tallennus ei onnistu tässä sovelluksessa. Avaa sivu selaimessa.':'Tiedoston tallennus ei onnistunut.',5000);
+    });
+  }
+  if(window.claude&&window.claude.use){
+    window.claude.use('downloads').then(function(d){if(d)dlApi=d;}).catch(function(){});
+  }
+  $('bSave').onclick=save;
+  function isEmpty(){return ed.textContent.trim()===''&&!ed.querySelector('img');}
+  $('bNew').onclick=function(){
+    function doNew(){
+      deselect();ed.innerHTML='';nameEl.value='OmaTeksturi-asiakirja';lsDel(AK);
+      ed.focus();say('Uusi asiakirja');
+    }
+    if(isEmpty()){doNew();return;}
+    dialog('Aloitetaanko uusi asiakirja?','<p>Ruudulla oleva teksti poistuu. Jos haluat säilyttää sen, tallenna se ensin tiedostoon 💾-napilla. Tätä <b>ei voi perua</b>.</p>',
+      [{t:'Peruuta',v:null},{t:'Aloita uusi',v:'y',cls:'primary'}]).then(function(r){if(r)doNew();});
+  };
+  $('bOpen').onclick=function(){$('fDoc').click();};
+  $('fDoc').onchange=function(){
+    var f=this.files[0];this.value='';if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){
+      function doOpen(){
+        var t=String(r.result),isHtml=/\.html?$/i.test(f.name),title='';
+        if(isHtml){var p=parseDoc(t);title=p.title;setNodes(p.frag);}
+        else setContent(esc(t).replace(/\n/g,'<br>'));
+        nameEl.value=title||f.name.replace(/\.[^.]+$/,'');
+        say('Avattu: '+f.name);
+      }
+      if(isEmpty()){doOpen();return;}
+      dialog('Avataanko tiedosto?','<p>Tiedosto <b>'+esc(f.name)+'</b> korvaa ruudulla olevan tekstin. Tätä <b>ei voi perua</b>.</p>',
+        [{t:'Peruuta',v:null},{t:'Avaa',v:'y',cls:'primary'}]).then(function(x){if(x)doOpen();});
+    };
+    r.readAsText(f);
+  };
+  $('bPrint').onclick=function(){
+    deselect();window.print();
+    if(hosted)say('Jos tulostusikkuna ei avautunut, lataa tiedosto ja tulosta se selaimessa.',5000);
+  };
+
+  /* etsi ja korvaa */
+  var fp=$('findPanel');
+  function inEd(){var s=getSelection();return s.rangeCount>0&&ed.contains(s.anchorNode);}
+  function toStart(){var r=document.createRange();r.selectNodeContents(ed);r.collapse(true);var s=getSelection();s.removeAllRanges();s.addRange(r);}
+  function findNext(q){
+    if(!inEd())toStart();
+    var ok=window.find(q,false,false,false);
+    return ok&&inEd();
+  }
+  function setFind(open){fp.hidden=!open;$('bFind').classList.toggle('on',open);setTopH();if(open)$('fq').focus();}
+  $('bFind').onclick=function(){setFind(fp.hidden);};
+  $('fNext').onclick=function(){
+    var q=$('fq').value;if(!q)return;
+    if(!findNext(q)){toStart();if(!findNext(q))say('Ei löytynyt: '+q);}
+  };
+  $('fRep').onclick=function(){
+    var q=$('fq').value,rp=$('fr').value;if(!q)return;
+    if(inEd()&&getSelection().toString().toLowerCase()===q.toLowerCase()){restore();document.execCommand('insertText',false,rp);}
+    $('fNext').onclick();
+  };
+  $('fAll').onclick=function(){
+    var q=$('fq').value,rp=$('fr').value,n=0;if(!q)return;
+    ed.focus();toStart();
+    while(n<2000&&window.find(q,false,false,false)){
+      if(!inEd())break;
+      document.execCommand('insertText',false,rp);n++;
+    }
+    say(n?('Korvattu '+n+' kohtaa'):('Ei löytynyt: '+q));
+  };
+  $('fq').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('fNext').onclick();}});
+
+  /* paneelit: ohjeet ja asetukset */
+  function setTopH(){document.documentElement.style.setProperty('--toph',document.querySelector('.top').offsetHeight+'px');}
+  function openPanel(id){
+    document.querySelectorAll('.panel.open').forEach(function(p){if(p.id!=='dlg')closePanel(p.id);});
+    $(id).classList.add('open');
+    (id==='helpPanel'?$('bHelp'):$('bSet')).classList.add('on');
+  }
+  function closePanel(id){
+    $(id).classList.remove('open');
+    if(id==='helpPanel')$('bHelp').classList.remove('on');
+    if(id==='setPanel')$('bSet').classList.remove('on');
+  }
+  function togglePanel(id){if($(id).classList.contains('open'))closePanel(id);else openPanel(id);}
+  document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){closePanel(b.dataset.close);};});
+  document.querySelectorAll('.panel').forEach(function(p){p.addEventListener('click',function(e){if(e.target===p&&p.id!=='dlg')closePanel(p.id);});});
+  $('bHelp').onclick=function(){togglePanel('helpPanel');};
+  $('bSet').onclick=function(){togglePanel('setPanel');};
+
+  /* kysymysikkuna */
+  var dlgResolve=null;
+  function dialog(title,body,buttons){
+    $('dlgTitle').textContent=title;$('dlgBody').innerHTML=body;
+    $('dlgBtns').innerHTML=buttons.map(function(b,i){return '<button class="btn '+(b.cls||'')+'" data-i="'+i+'">'+esc(b.t)+'</button>';}).join('');
+    $('dlg').classList.add('open');
+    return new Promise(function(res){
+      dlgResolve=res;
+      $('dlgBtns').querySelectorAll('button').forEach(function(btn){btn.onclick=function(){closeDlg(buttons[+btn.dataset.i].v);};});
+    });
+  }
+  function closeDlg(v){$('dlg').classList.remove('open');var r=dlgResolve;dlgResolve=null;if(r)r(v);}
+
+  /* näppäimet */
+  document.addEventListener('keydown',function(e){
+    var ctl=e.ctrlKey||e.metaKey;
+    if(ctl&&e.key.toLowerCase()==='s'){e.preventDefault();save();return;}
+    if(e.key==='Escape'){
+      if($('dlg').classList.contains('open')){closeDlg(null);return;}
+      var p=document.querySelector('.panel.open');if(p){closePanel(p.id);return;}
+      if(!fp.hidden&&!off.find)setFind(false);
+    }
+  });
+
+  /* asetukset: koko ja näytettävät toiminnot */
+  var SK='te:set',settings={fs:17};
+  try{var ss=JSON.parse(lsGet(SK)||'{}');if(ss&&[15,17,20,23].indexOf(ss.fs)>-1)settings.fs=ss.fs;}catch(e){}
+  function applySize(){
+    document.documentElement.style.setProperty('--fs',settings.fs+'px');
+    document.querySelectorAll('#fsBtns .btn').forEach(function(b){b.classList.toggle('on',+b.dataset.fs===settings.fs);});
+    setTimeout(function(){setTopH();place();},0);
+  }
+  document.querySelectorAll('#fsBtns .btn').forEach(function(b){b.onclick=function(){settings.fs=+b.dataset.fs;lsSet(SK,JSON.stringify(settings));applySize();};});
+
+  var FEATS=[['print','Tulosta'],['find','Etsi ja korvaa'],['edit','Leikkaa, kopioi ja liitä'],['head','Otsikkotyylit'],['align','Tasaus'],['lists','Luettelot'],['img','Kuvat'],['count','Sanamäärä'],['keys','Pikanäppäimet napeissa']];
+  var DEF_OFF={find:1,keys:1,_ks:1},off=Object.assign({},DEF_OFF);
+  try{var sv=JSON.parse(lsGet('te:feat')||'null');if(sv&&typeof sv==='object'){if(!sv._ks){sv.keys=1;sv._ks=1;}off=sv;}}catch(e){}
+  function applyFeat(){
+    document.querySelectorAll('[data-f]').forEach(function(x){x.hidden=!!off[x.dataset.f];});
+    if(off.find)setFind(false);
+    if(off.img)deselect();
+    $('featList').querySelectorAll('[data-k]').forEach(function(c){c.checked=!off[c.dataset.k];});
+    setTopH();
+  }
+  $('featList').innerHTML=FEATS.map(function(f){return '<label class="chk"><input type="checkbox" data-k="'+f[0]+'">'+f[1]+'</label>';}).join('');
+  $('featList').querySelectorAll('[data-k]').forEach(function(c){
+    c.onchange=function(){
+      if(c.checked)delete off[c.dataset.k];else off[c.dataset.k]=1;
+      lsSet('te:feat',JSON.stringify(off));
+      applyFeat();
+    };
+  });
+  $('bWipe').onclick=function(){
+    dialog('Poistetaanko kaikki tiedot?','<p>Teksti ja asetukset poistetaan tämän laitteen selaimesta. Tiedostoiksi tallennetut asiakirjat säilyvät. Tätä <b>ei voi perua</b>.</p>',
+      [{t:'Peruuta',v:null},{t:'Poista kaikki',v:'y',cls:'danger'}]).then(function(r){
+      if(!r)return;
+      lsDel(AK);lsDel('te:feat');lsDel(SK);
+      deselect();ed.innerHTML='';nameEl.value='OmaTeksturi-asiakirja';
+      off=Object.assign({},DEF_OFF);settings.fs=17;applySize();applyFeat();
+      closePanel('setPanel');say('Tiedot poistettu tästä laitteesta');
+    });
+  };
+
+  /* käynnistys */
+  applySize();applyFeat();
+  try{
+    var a=JSON.parse(lsGet(AK)||'null');
+    if(a&&a.h){setContent(a.h);if(a.n)nameEl.value=a.n;say('Edellinen työ palautettu.');}
+  }catch(e){}
+  count();setTopH();
+
+  /* asennettava sovellus (PWA): toimii, kun ohjelma avataan verkkosivulta */
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&!hosted){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+  }
+})();
+</script>
+</body>
+</html>

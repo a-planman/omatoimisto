@@ -1,0 +1,37 @@
+OmaTeksturi tabletille – julkaisu ja asennus
+DiKi ry, dikiry.fi
+
+Tietokoneella OmaTeksturi käynnistetään edelleen avaamalla OmaTeksturi.html.
+Muut tämän kansion tiedostot (manifest.webmanifest, sw.js ja icon-kuvat) tarvitaan
+vain, kun ohjelma asennetaan tablettiin tai puhelimeen sovellukseksi.
+
+
+1. JULKAISU VERKKOON (tehdään kerran ja aina uuden version tullessa)
+
+- Kopioi koko OmaTeksturi-kansio sellaisenaan GitHub Pages -sivustolle,
+  esimerkiksi:  https://<käyttäjä>.github.io/omatoimisto/OmaTeksturi/
+- Ohjelman osoite on silloin:
+  https://<käyttäjä>.github.io/omatoimisto/OmaTeksturi/OmaTeksturi.html
+- Jokainen OmaToimisto-ohjelma on samalla sivustolla omassa kansiossaan.
+- Uutta versiota julkaistaessa päivitä versionumero sekä OmaTeksturi.html-tiedostoon
+  (VERSIO) että sw.js-tiedostoon (VERSIO). Tabletit hakevat uuden version, kun
+  ohjelma seuraavan kerran avataan verkkoyhteyden ollessa päällä.
+
+
+2. ASENNUS TABLETTIIN (Lenovo Tab M10, OmaToimisto-profiili)
+
+Tarvitaan verkkoyhteys asennuksen ajaksi.
+  1. Kirjaudu tabletissa OmaToimisto-profiiliin.
+  2. Avaa Chrome ja kirjoita ohjelman osoite.
+  3. Kun ohjelma on auennut, napauta oikean yläkulman valikkoa (⋮).
+  4. Valitse "Asenna sovellus" (tai "Lisää aloitusnäytölle" → "Asenna").
+  5. OmaTeksturi-kuvake ilmestyy aloitusnäytölle.
+  6. Kokeile: laita tabletti lentotilaan ja avaa ohjelma kuvakkeesta.
+
+Huom.
+- Tehdasasetusten palautus poistaa profiilin ja asennetut ohjelmat. Asennus
+  pitää silloin tehdä uudelleen.
+- Tallenna-napilla tallennetut asiakirjat menevät profiilin Lataukset-kansioon
+  (Tiedostot-sovellus → Lataukset).
+- Jokaisella profiililla on oma selainmuistinsa. Toisen profiilin tekstit eivät
+  näy OmaToimisto-profiilissa.
