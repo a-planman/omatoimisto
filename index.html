@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OmaToimisto – DiKi ry</title>
+<meta name="description" content="OmaToimisto: helpot ja pelkistetyt ohjelmat kirjoittamiseen, taulukoihin, esityksiin, piirtämiseen ja omiin rekistereihin. DiKi ry.">
+<meta name="theme-color" content="#1f5fa8">
+<link rel="icon" href="kuvakkeet/toimisto.png">
+<style>
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --line:#c9d1d9;
+  --ink:#1d2733; --muted:#5b6774; --accent:#1f5fa8; --accent-soft:#e3eefb;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;font-size:18px;line-height:1.5;color:var(--ink);background:var(--bg)}
+a{color:var(--accent)}
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.wrap{max-width:60em;margin:0 auto;padding:0 1em}
+.top .wrap{display:flex;align-items:center;gap:.8em;padding-top:.8em;padding-bottom:.8em}
+.top img{width:3em;height:3em;border-radius:.7em}
+.top h1{margin:0;font-size:1.6em;line-height:1.1}
+.top p{margin:.1em 0 0;color:var(--muted);font-size:.9em}
+main{padding:1.5em 0 2em}
+.intro{max-width:44em;margin:0 0 1.5em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(16em,1fr));gap:1em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:.8em;padding:1.1em;display:flex;flex-direction:column;gap:.6em}
+.card .head{display:flex;align-items:center;gap:.7em}
+.card .head img{width:3.4em;height:3.4em;border-radius:.75em;flex:none}
+.card h2{margin:0;font-size:1.25em}
+.card p{margin:0;flex:1;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:2.6em;padding:.4em 1em;border-radius:.5em;font:inherit;font-weight:600;text-decoration:none;border:1px solid var(--accent);background:var(--accent);color:#fff}
+.btn:hover{filter:brightness(1.1)}
+.soon .btn{background:var(--panel);color:var(--muted);border-color:var(--line);pointer-events:none;font-weight:400}
+.soon .head img{filter:grayscale(1);opacity:.45}
+.soon h2{color:var(--muted)}
+.info{background:var(--panel);border:1px solid var(--line);border-radius:.8em;padding:1em 1.3em;margin-top:1.5em}
+.info h2{margin:.2em 0 .4em;font-size:1.2em}
+.info ol,.info ul{margin:.3em 0 .5em;padding-left:1.4em}
+.info li{margin:.2em 0}
+footer{color:var(--muted);font-size:.85em;padding:0 0 2em}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <img src="kuvakkeet/toimisto.png" alt="">
+  <div>
+    <h1>OmaToimisto</h1>
+    <p>Helpot ohjelmat arjen kirjoitus- ja toimistotöihin · DiKi ry</p>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <p class="intro">OmaToimiston ohjelmissa on vain tarpeelliset perustoiminnot, joten ne on helppo oppia. Ohjelmat toimivat selaimessa ilman tunnuksia. Tiedot tallentuvat vain omaan laitteeseen.</p>
+
+  <div class="grid" id="grid"></div>
+
+  <section class="info">
+    <h2>Näin asennat ohjelman tablettiin</h2>
+    <ol>
+      <li>Napauta ohjelman <b>Avaa</b>-nappia. Ohjelma aukeaa selaimeen.</li>
+      <li>Napauta Chromen oikean yläkulman valikkoa <b>⋮</b>.</li>
+      <li>Valitse <b>Asenna sovellus</b> tai <b>Lisää aloitusnäytölle</b>.</li>
+      <li>Ohjelman kuvake ilmestyy aloitusnäytölle. Sen jälkeen ohjelma toimii myös ilman verkkoyhteyttä.</li>
+    </ol>
+    <p>Tietokoneella ohjelmaa voi käyttää suoraan tältä sivulta. Sen voi myös asentaa: napauta Chromen osoiterivin oikeassa reunassa olevaa asennuskuvaketta.</p>
+  </section>
+
+  <section class="info">
+    <h2>Hyvä tietää</h2>
+    <ul>
+      <li>Jokainen ohjelma tallentaa työn automaattisesti laitteen selaimeen. Työ ei siirry toiselle laitteelle itsestään.</li>
+      <li>Tallenna-napilla työstä tulee tiedosto <b>Lataukset</b>-kansioon. Tiedoston avulla työn voi säilyttää varmuuskopiona tai siirtää toiselle laitteelle.</li>
+      <li>Jokaisessa ohjelmassa on <b>❓ Ohjeet</b>-nappi.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="wrap">
+  DiKi ry, <a href="https://dikiry.fi" target="_blank" rel="noopener">dikiry.fi</a> · Tuki, virheilmoitukset ja kehitysehdotukset: <a href="mailto:tuki.diki2026@gmail.com">tuki.diki2026@gmail.com</a>
+</footer>
+
+<script>
+"use strict";
+/* Ohjelmat. Etusivu tarkistaa itse, onko ohjelma jo julkaistu (kansio ja tiedosto löytyvät).
+   Julkaistulle ohjelmalle näytetään Avaa-nappi, muille "Tulossa". */
+const OHJELMAT = [
+  {nimi: "OmaTeksturi",   ikoni: "teksturi",   kuvaus: "Kirjeet, muistiinpanot ja muut tekstit. Muotoilu, otsikot, luettelot ja kuvat."},
+  {nimi: "OmaTaulukko",   ikoni: "taulukko",   kuvaus: "Taulukot ja kaaviot esimerkiksi omien mittausten ja liikunnan seurantaan."},
+  {nimi: "OmaDia",        ikoni: "dia",        kuvaus: "Diaesitykset kerhoon, sukujuhlaan tai omien valokuvien näyttämiseen."},
+  {nimi: "OmaPiirto",     ikoni: "piirto",     kuvaus: "Yksinkertaiset piirrokset ja kuvat."},
+  {nimi: "OmaTietokanta", ikoni: "tietokanta", kuvaus: "Omat rekisterit ja luettelot, esimerkiksi osoitteet tai kokoelmat."}
+];
+const grid = document.getElementById("grid");
+OHJELMAT.forEach(o => {
+  const url = o.nimi + "/" + o.nimi + ".html";
+  const c = document.createElement("article");
+  c.className = "card soon";
+  c.innerHTML = `<div class="head"><img src="kuvakkeet/${o.ikoni}.png" alt=""><h2>${o.nimi}</h2></div>
+    <p>${o.kuvaus}</p><a class="btn" href="${url}">Tulossa</a>`;
+  grid.appendChild(c);
+  const ok = () => { c.classList.remove("soon"); c.querySelector(".btn").textContent = "Avaa " + o.nimi; };
+  if (!/^https?:$/.test(location.protocol)){ ok(); return; }   // avattu omalta koneelta: näytä kaikki
+  fetch(url, {method: "HEAD", cache: "no-store"}).then(r => { if (r.ok) ok(); }).catch(() => {});
+});
+</script>
+</body>
+</html>
